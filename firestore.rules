@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Her ev için tahmin edilemez kimlikli tek liste belgesi
+    match /listeler/{id} {
+      allow get, write: if id.size() >= 16 && id.size() <= 40;
+      allow list: if false;
+    }
+  }
+}

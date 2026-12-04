@@ -1,0 +1,41 @@
+# Ne Lazım iOS -> TestFlight (iç test)
+# Capacitor iOS projesi (SPM) bu depoda hazırdır; Codemagic imzalar, derler ve App Store Connect'e yükler.
+# Anahtar: Codemagic'teki "Codemagic" App Store Connect entegrasyonu; imza: Code signing identities (otomatik).
+workflows:
+  ios-testflight:
+    name: Ne Lazim iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mendeburstudios.nelazim
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+      xcode: latest
+    scripts:
+      - name: Eklentiler (npm)
+        script: npm ci
+      - name: İmzalama profillerini bağla
+        script: xcode-project use-profiles --project "$XCODE_PROJECT" --verbose
+      - name: Derleme numarası
+        script: |
+          cd ios/App
+          NEW=$(( $(date +%s) / 60 ))
+          agvtool new-version -all $NEW
+          echo "Derleme numarası: $NEW"
+      - name: IPA derle
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

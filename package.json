@@ -1,0 +1,13 @@
+{
+  "name": "nelazim",
+  "version": "1.0.0",
+  "description": "Marketten Ne Laz?m? (Mendebur Studios)",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+okuyucu/node_modules/
+.netlify
+ios/App/App.xcodeproj/xcuserdata/
+.firebase/

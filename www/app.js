@@ -1,0 +1,522 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  doc, setDoc, updateDoc, onSnapshot, FieldPath, deleteField, increment, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyAEPb8LAUsv1K4Ofdt-1luG-QnF4QJoDtQ",
+  authDomain: "market-listesi-md.firebaseapp.com",
+  projectId: "market-listesi-md",
+  storageBucket: "market-listesi-md.firebasestorage.app",
+  messagingSenderId: "406890128771",
+  appId: "1:406890128771:web:53688e012a05f131cf42b6"
+});
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  db = initializeFirestore(app, {});
+}
+
+const $ = (id) => document.getElementById(id);
+const tr = (s) => s.toLocaleLowerCase("tr").trim();
+const sade = (s) => tr(s).replace(/[çğıöşüâîû]/g, (c) => ({ "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u" })[c]);
+const rastgele = (n) => {
+  const a = "abcdefghijkmnpqrstuvwxyz23456789";
+  const b = crypto.getRandomValues(new Uint8Array(n));
+  return Array.from(b, (x) => a[x % a.length]).join("");
+};
+
+// --- Hangi liste? Davet linki (?l=...) varsa ona katıl, yoksa kendi listeni kullan ---
+const url = new URL(location.href);
+let listeId = url.searchParams.get("l");
+let yeniKatildi = false;
+if (listeId && /^[a-z0-9]{16,40}$/.test(listeId)) {
+  if (localStorage.getItem("listeId") !== listeId) yeniKatildi = true;
+  localStorage.setItem("listeId", listeId);
+  history.replaceState(null, "", location.pathname);
+} else {
+  listeId = localStorage.getItem("listeId");
+  if (!listeId) { listeId = rastgele(20); localStorage.setItem("listeId", listeId); }
+}
+if (url.searchParams.has("text") || url.searchParams.has("title")) history.replaceState(null, "", location.pathname);
+const ref = doc(db, "listeler", listeId);
+setDoc(ref, { guncel: serverTimestamp() }, { merge: true }).catch(hataGoster);
+
+// --- Ürün bilgileri ---
+const katBul = {};
+KATEGORILER.forEach((k, i) => k.urunler.forEach((u, j) => { if (!katBul[tr(u)]) katBul[tr(u)] = { i, j, renk: k.renk }; }));
+const DIGER = { i: 99, j: 0, renk: "#c9bfb2" };
+const tumUrunler = [...new Set(KATEGORILER.flatMap((k) => k.urunler))];
+
+let veri = { items: {}, sayac: {}, son: {} };
+let ilkYukleme = true;
+
+onSnapshot(ref, (s) => {
+  const d = s.data() || {};
+  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {} };
+  ilkYukleme = false;
+  $("durum").textContent = s.metadata.fromCache ? "Çevrimdışı: değişiklikler bağlanınca gönderilecek" : "";
+  ciz();
+  if ($("panel").classList.contains("acik")) panelCiz();
+}, hataGoster);
+
+function hataGoster(e) {
+  console.error(e);
+  $("durum").textContent = "Bağlantı sorunu: " + (e && e.code ? e.code : "bilinmiyor");
+}
+
+// --- Liste ekranı ---
+function sirala(a, b) {
+  const ka = katBul[tr(a.ad)] || DIGER, kb = katBul[tr(b.ad)] || DIGER;
+  return ka.i - kb.i || a.ad.localeCompare(b.ad, "tr");
+}
+function ciz() {
+  const hepsi = Object.entries(veri.items).map(([id, v]) => ({ id, ...v }));
+  const lazim = hepsi.filter((x) => !x.alindi).sort(sirala);
+  const sepet = hepsi.filter((x) => x.alindi).sort((a, b) => (b.at || 0) - (a.at || 0));
+  $("lazim").replaceChildren(...lazim.map(satir));
+  $("sepet").replaceChildren(...sepet.map(satir));
+  $("bos").hidden = ilkYukleme || lazim.length > 0 || sepet.length > 0;
+  $("lazimBas").hidden = lazim.length === 0;
+  $("sepetBas").hidden = sepet.length === 0;
+  $("temizleBtn").hidden = sepet.length === 0;
+  $("altYazi").textContent = ilkYukleme ? "Yükleniyor…"
+    : lazim.length ? `${lazim.length} ürün lazım` + (sepet.length ? ` · ${sepet.length} sepette` : "")
+    : sepet.length ? "Hepsi alındı 🎉" : "Liste boş";
+}
+function satir(x) {
+  const k = katBul[tr(x.ad)] || DIGER;
+  const el = document.createElement("div");
+  el.className = "urun" + (x.alindi ? " alindi" : "");
+  el.innerHTML = `<div class="tik"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="ad"><span></span></div><span class="nokta" style="background:${k.renk}"></span><button class="sil" aria-label="Sil">×</button>`;
+  el.querySelector(".ad span").textContent = x.ad;
+  // Basılı tut: ürünün adını/detayını düzelt (ör. "Deterjan" → "Çamaşır deterjanı Persil")
+  let basZaman, uzunBasti = false;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".sil")) return;
+    uzunBasti = false;
+    basZaman = setTimeout(() => { uzunBasti = true; duzenle(x); }, 550);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((t) => el.addEventListener(t, () => clearTimeout(basZaman)));
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+  el.addEventListener("click", (e) => {
+    if (e.target.closest(".sil") || uzunBasti) return;
+    el.classList.toggle("alindi");
+    if (navigator.vibrate) navigator.vibrate(12);
+    const yeni = !x.alindi;
+    setTimeout(() => updateDoc(ref, new FieldPath("items", x.id, "alindi"), yeni, new FieldPath("items", x.id, "at"), Date.now()).catch(hataGoster), 260);
+  });
+  el.querySelector(".sil").addEventListener("click", () => {
+    updateDoc(ref, new FieldPath("items", x.id), deleteField()).catch(hataGoster);
+    bildir(`“${x.ad}” silindi`, () => updateDoc(ref, new FieldPath("items", x.id), { ad: x.ad, alindi: !!x.alindi, t: x.t || Date.now(), at: x.at || 0 }));
+  });
+  return el;
+}
+$("temizleBtn").addEventListener("click", () => {
+  const sepet = Object.entries(veri.items).filter(([, v]) => v.alindi);
+  const args = sepet.flatMap(([id]) => [new FieldPath("items", id), deleteField()]);
+  if (!args.length) return;
+  updateDoc(ref, ...args).catch(hataGoster);
+  bildir(`${sepet.length} ürün kaldırıldı`, () => {
+    const geri = sepet.flatMap(([id, v]) => [new FieldPath("items", id), v]);
+    updateDoc(ref, ...geri);
+  });
+});
+
+function duzenle(x) {
+  const yeni = prompt("Ürünü düzelt (cins, marka, miktar):", x.ad);
+  if (yeni == null) return;
+  let ad = yeni.trim().replace(/\s+/g, " ");
+  if (!ad || ad === x.ad) return;
+  ad = ad.charAt(0).toLocaleUpperCase("tr") + ad.slice(1);
+  const k = tr(ad);
+  updateDoc(ref, new FieldPath("items", x.id, "ad"), ad,
+    new FieldPath("sayac", k), increment(1), new FieldPath("son", k), Date.now()).catch(hataGoster);
+}
+
+// --- Ekleme ---
+function buyukHarf(ad) {
+  ad = ad.trim().replace(/\s+/g, " ");
+  return ad.charAt(0).toLocaleUpperCase("tr") + ad.slice(1);
+}
+// Birden çok ürünü tek seferde ekler (WhatsApp aktarımı)
+function ekleCoklu(adlar) {
+  const args = [];
+  const simdi = Date.now();
+  const gorulen = new Set();
+  let n = 0;
+  adlar.forEach((ham) => {
+    const ad = buyukHarf(ham);
+    const k = tr(ad);
+    if (!ad || gorulen.has(k)) return;
+    gorulen.add(k);
+    const v = listedeVar(ad);
+    if (v && !v[1].alindi) return;
+    if (v) args.push(new FieldPath("items", v[0], "alindi"), false);
+    else args.push(new FieldPath("items", rastgele(10)), { ad, alindi: false, t: simdi, at: 0 });
+    args.push(new FieldPath("sayac", k), increment(1), new FieldPath("son", k), simdi);
+    n++;
+  });
+  if (args.length) updateDoc(ref, ...args).catch(hataGoster);
+  return n;
+}
+function listedeVar(ad) {
+  return Object.entries(veri.items).find(([, v]) => tr(v.ad) === tr(ad));
+}
+function ekle(ad) {
+  ad = ad.trim().replace(/\s+/g, " ");
+  if (!ad) return;
+  ad = ad.charAt(0).toLocaleUpperCase("tr") + ad.slice(1);
+  const var_ = listedeVar(ad);
+  if (var_) {
+    const [id, v] = var_;
+    if (v.alindi) updateDoc(ref, new FieldPath("items", id, "alindi"), false).catch(hataGoster);
+    else updateDoc(ref, new FieldPath("items", id), deleteField()).catch(hataGoster); // seçiliyse dokununca çıkar
+    return;
+  }
+  const id = rastgele(10);
+  const anahtar = tr(ad);
+  updateDoc(ref,
+    new FieldPath("items", id), { ad, alindi: false, t: Date.now(), at: 0 },
+    new FieldPath("sayac", anahtar), increment(1),
+    new FieldPath("son", anahtar), Date.now()
+  ).catch(hataGoster);
+  // Arayüzü beklemeden güncelle (yerel önbellek de hemen tetikler)
+}
+
+// Kişiselleşme: ne kadar sık ve ne kadar yakın zamanda eklendiyse o kadar önde
+function puan(ad) {
+  const k = tr(ad);
+  const n = veri.sayac[k] || 0;
+  const gun = veri.son[k] ? (Date.now() - veri.son[k]) / 864e5 : 999;
+  const tazelik = Math.pow(0.5, gun / 30); // 30 günde yarıya iner
+  const b = BASLANGIC.indexOf(ad);
+  const baslangic = b >= 0 ? (BASLANGIC.length - b) / BASLANGIC.length * 0.9 : 0;
+  return n * (0.4 + 0.6 * tazelik) + baslangic;
+}
+function sikAlinanlar() {
+  const adaylar = new Set([...BASLANGIC]);
+  Object.keys(veri.sayac).forEach((k) => {
+    const gercek = tumUrunler.find((u) => tr(u) === k) || (k.charAt(0).toLocaleUpperCase("tr") + k.slice(1));
+    adaylar.add(gercek);
+  });
+  return [...adaylar].sort((a, b) => puan(b) - puan(a)).slice(0, 30);
+}
+
+const acikKat = new Set();
+let seciciAd = null;
+
+// Bir genel ürünün cinsleri/markaları: hazır liste + evde daha önce yazılanlar
+function varyantlar(ad) {
+  const s = sade(ad);
+  const kok = s.length > 4 ? s.slice(0, s.length - 1) : s;
+  const re = new RegExp("(^| )" + kok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const ogrenilen = Object.keys(veri.sayac).filter((k) => sade(k) !== s && re.test(sade(k))).map(buyukHarf);
+  const hazir = (VARYANT[ad] || []).filter((v) => tr(v) !== tr(ad));
+  const hepsi = [...new Set([...ogrenilen, ...hazir].map(buyukHarf))];
+  return hepsi.sort((a, b) => puan(b) - puan(a) || hazir.indexOf(a) - hazir.indexOf(b));
+}
+function varyantGoster(ad) {
+  if (VARYANT[ad]) return true;
+  const v = varyantlar(ad);
+  return v.length > 0 && puan(v[0]) > puan(ad);
+}
+function seciciKutu() {
+  const ad = seciciAd;
+  const kutu = document.createElement("div");
+  kutu.className = "secici";
+  const bas = document.createElement("div");
+  bas.className = "seciciBas";
+  bas.innerHTML = `<b></b><button class="kapatX" aria-label="Kapat">×</button>`;
+  bas.querySelector("b").textContent = `${ad}: hangisi?`;
+  bas.querySelector("button").addEventListener("click", () => { seciciAd = null; panelCiz(); });
+  const sec = (u) => { ekle(u); seciciAd = null; setTimeout(panelCiz, 50); };
+  const cipler = varyantlar(ad).map((u) => {
+    const c = document.createElement("button");
+    c.className = "cip";
+    const v = listedeVar(u);
+    if (v && !v[1].alindi) c.classList.add("secili");
+    c.textContent = u;
+    c.addEventListener("click", () => sec(u));
+    return c;
+  });
+  const sadece = document.createElement("button");
+  sadece.className = "cip"; sadece.textContent = `Sadece “${ad}”`;
+  sadece.addEventListener("click", () => sec(ad));
+  const yaz = document.createElement("div");
+  yaz.className = "yazSatir";
+  yaz.innerHTML = `<input class="ara kucuk" placeholder="ya da yaz: ${ad} + marka/cins" enterkeyhint="done"><button class="tamam">Ekle</button>`;
+  const inp = yaz.querySelector("input");
+  inp.value = ad + " ";
+  const gonder = () => { const v = inp.value.trim(); if (v) sec(v); };
+  yaz.querySelector("button").addEventListener("click", gonder);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") gonder(); });
+  kutu.append(bas, cipKutu([...cipler, sadece]), yaz);
+  return kutu;
+}
+function cip(ad, yeni) {
+  const b = document.createElement("button");
+  b.className = "cip" + (yeni ? " yeni" : "");
+  const v = listedeVar(ad);
+  if (!yeni && v && !v[1].alindi) b.classList.add("secili");
+  b.textContent = yeni ? `+ “${ad}” ekle` : ad;
+  b.addEventListener("click", () => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    if (!yeni && !b.classList.contains("secili") && varyantGoster(ad)) {
+      seciciAd = ad; panelCiz(); $("panelIc").scrollTop = 0; return;
+    }
+    ekle(ad);
+    if (yeni) { $("ara").value = ""; }
+    b.classList.toggle("secili");
+    setTimeout(panelCiz, 50);
+  });
+  return b;
+}
+function bolumBas(t) { const d = document.createElement("div"); d.className = "bolum"; d.textContent = t; return d; }
+function cipKutu(liste) { const d = document.createElement("div"); d.className = "cipler"; d.append(...liste); return d; }
+
+function panelCiz() {
+  const q = sade($("ara").value);
+  const ic = $("panelIc");
+  const parcalar = [];
+  if (seciciAd) parcalar.push(seciciKutu());
+  if (q) {
+    const bulunan = tumUrunler.filter((u) => sade(u).includes(q))
+      .sort((a, b) => (sade(b).startsWith(q) - sade(a).startsWith(q)) || (puan(b) - puan(a)))
+      .slice(0, 40);
+    const kendi = Object.keys(veri.sayac).filter((k) => sade(k).includes(q) && !tumUrunler.some((u) => tr(u) === k))
+      .map((k) => k.charAt(0).toLocaleUpperCase("tr") + k.slice(1));
+    const tam = [...bulunan, ...kendi].some((u) => sade(u) === q);
+    const ciplar = [...kendi, ...bulunan].map((u) => cip(u));
+    if (!tam) ciplar[ciplar.length ? "push" : "unshift"](cip($("ara").value.trim(), true));
+    parcalar.push(bolumBas("Sonuçlar"), cipKutu(ciplar));
+  } else {
+    parcalar.push(bolumBas("Sık aldıkların"), cipKutu(sikAlinanlar().map((u) => cip(u))));
+    parcalar.push(bolumBas("Tüm ürünler"));
+    KATEGORILER.forEach((k) => {
+      const b = document.createElement("button");
+      b.className = "kat" + (acikKat.has(k.ad) ? " acik" : "");
+      b.innerHTML = `<span class="nokta" style="background:${k.renk}"></span><span></span><span class="ok">›</span>`;
+      b.children[1].textContent = k.ad;
+      b.addEventListener("click", () => { acikKat.has(k.ad) ? acikKat.delete(k.ad) : acikKat.add(k.ad); panelCiz(); });
+      parcalar.push(b);
+      if (acikKat.has(k.ad)) {
+        const d = cipKutu([...k.urunler].sort((a, b) => puan(b) - puan(a) || k.urunler.indexOf(a) - k.urunler.indexOf(b)).map((u) => cip(u)));
+        d.classList.add("katIc");
+        parcalar.push(d);
+      }
+    });
+  }
+  const kaydir = ic.scrollTop;
+  ic.replaceChildren(...parcalar);
+  ic.scrollTop = kaydir;
+}
+
+function panelAc() {
+  $("panel").classList.add("acik"); $("perde").classList.add("acik");
+  $("ara").value = ""; panelCiz(); $("panelIc").scrollTop = 0;
+}
+function panelKapat() {
+  seciciAd = null;
+  $("panel").classList.remove("acik"); $("perde").classList.remove("acik"); $("ara").blur();
+}
+$("ekleBtn").addEventListener("click", panelAc);
+$("tamamBtn").addEventListener("click", panelKapat);
+$("perde").addEventListener("click", panelKapat);
+$("ara").addEventListener("input", () => { $("panelIc").scrollTop = 0; panelCiz(); });
+$("ara").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const v = $("ara").value.trim();
+  if (!v) { panelKapat(); return; }
+  const q = sade(v);
+  const esles = tumUrunler.find((u) => sade(u) === q) || v;
+  if (!listedeVar(esles) || listedeVar(esles)[1].alindi) ekle(esles);
+  $("ara").value = ""; panelCiz();
+});
+
+// --- WhatsApp daveti (uygulamanın içinden) ---
+$("davetBtn").addEventListener("click", () => {
+  const link = `${location.protocol.startsWith("http") ? location.origin + location.pathname : "https://market-listesi-md.web.app/"}?l=${listeId}`;
+  const metin = `🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n${link}`;
+  location.href = "https://wa.me/?text=" + encodeURIComponent(metin);
+});
+
+// --- Bildirim + geri al ---
+let bildirimZaman, geriAlFn;
+function bildir(yazi, geriAl) {
+  $("bildirimYazi").textContent = yazi;
+  geriAlFn = geriAl;
+  $("geriAl").hidden = !geriAl;
+  $("bildirim").classList.add("goster");
+  clearTimeout(bildirimZaman);
+  bildirimZaman = setTimeout(() => $("bildirim").classList.remove("goster"), 4500);
+}
+$("geriAl").addEventListener("click", () => {
+  if (geriAlFn) geriAlFn();
+  geriAlFn = null;
+  $("bildirim").classList.remove("goster");
+});
+
+if (yeniKatildi) setTimeout(() => bildir("Ortak listeye bağlandın 🎉"), 600);
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// --- WhatsApp mesajından listeye aktar ---
+function bilinenler() {
+  const m = new Map();
+  tumUrunler.forEach((u) => m.set(sade(u).replace(/\s/g, ""), u));
+  Object.keys(veri.sayac).forEach((k) => { const a = sade(k).replace(/\s/g, ""); if (!m.has(a)) m.set(a, buyukHarf(k)); });
+  return m;
+}
+function mesafe(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function eslestir(ad, bil) {
+  const a = sade(ad).replace(/\s/g, "");
+  if (bil.has(a)) return bil.get(a);
+  const sinir = a.length >= 10 ? 2 : a.length >= 5 ? 1 : 0;
+  let en = null, enD = sinir + 1;
+  if (sinir) bil.forEach((v, k) => { const d = mesafe(a, k); if (d < enD) { enD = d; en = v; } });
+  return en;
+}
+function mesajiAyikla(metin) {
+  const bil = bilinenler();
+  const sonuc = [];
+  metin.split(/\r?\n|;|,(?!\d)/).forEach((ham) => {
+    let s = ham
+      .replace(/^\s*\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(:\d{2})?\]?\s*(-\s*)?[^:]{1,40}:\s*/, "") // [04.12.2026 07:02] Nergiz:
+      .replace(/^\s*\[\d{1,2}:\d{2},\s*\d{1,2}[./]\d{1,2}[./]\d{2,4}\]\s*[^:]{1,40}:\s*/, "")              // [07:02, 04.12.2026] Nergiz:
+      .replace(/^\s*(?:[-*•·–—]+|\d{1,2}[.)])\s*/, "")
+      .replace(/\s+\d{1,2}:\d{2}\s*$/, "")
+      .replace(/[?!.]+$/, "")
+      .trim();
+    if (!s || s.length > 50 || s.split(/\s+/).length > 6) return;
+    const tam = eslestir(s, bil);
+    if (tam) { sonuc.push(tam); return; }
+    // "Süt yeşil mercimek" gibi iki ürün tek satırda yazılmışsa böl
+    const k = s.split(/\s+/);
+    for (let i = 1; i < k.length; i++) {
+      const sol = bil.get(sade(k.slice(0, i).join("")));
+      const sag = bil.get(sade(k.slice(i).join("")));
+      if (sol && sag) { sonuc.push(sol, sag); return; }
+    }
+    sonuc.push(buyukHarf(s));
+  });
+  const gorulen = new Set();
+  return sonuc.filter((u) => { const k = tr(u); if (gorulen.has(k)) return false; gorulen.add(k); return true; });
+}
+
+let aktarSecim = [];
+let gorselUrunler = [];
+let katilSoruldu = "";
+function aktarCiz() {
+  // Davet linki yapıştırıldıysa (uygulama içinde) o ortak listeye katıl
+  const dl = /market-listesi-md\.web\.app\/?\?l=([a-z0-9]{16,40})/.exec($("aktarMetin").value);
+  if (dl && dl[1] !== listeId && katilSoruldu !== dl[1]) {
+    katilSoruldu = dl[1];
+    if (confirm("Bu bir ortak liste daveti. Bu listeye katılmak ister misin?")) {
+      localStorage.setItem("listeId", dl[1]); location.reload(); return;
+    }
+  }
+  const bil = bilinenler();
+  const gorulen = new Set();
+  const ad = [...mesajiAyikla($("aktarMetin").value), ...gorselUrunler.map((u) => eslestir(u, bil) || buyukHarf(u))]
+    .filter((u) => { const k = tr(u); if (gorulen.has(k)) return false; gorulen.add(k); return true; });
+  const eski = new Map(aktarSecim.map((x) => [x.ad, x.sec]));
+  aktarSecim = ad.map((u) => ({ ad: u, sec: eski.has(u) ? eski.get(u) : !(listedeVar(u) && !listedeVar(u)[1].alindi) }));
+  const kutu = $("aktarListe");
+  kutu.replaceChildren(...aktarSecim.map((x) => {
+    const b = document.createElement("button");
+    b.className = "cip" + (x.sec ? " secili" : "");
+    b.textContent = x.ad;
+    b.addEventListener("click", () => { x.sec = !x.sec; b.classList.toggle("secili", x.sec); aktarSay(); });
+    return b;
+  }));
+  $("aktarBos").hidden = aktarSecim.length > 0;
+  aktarSay();
+}
+function aktarSay() {
+  const n = aktarSecim.filter((x) => x.sec).length;
+  $("aktarEkle").textContent = n ? `${n} ürünü listeye ekle` : "Listeye ekle";
+  $("aktarEkle").disabled = !n;
+}
+function aktarAc(metin) {
+  $("aktar").classList.add("acik"); $("perde").classList.add("acik");
+  $("aktarMetin").value = metin || "";
+  aktarSecim = []; gorselUrunler = [];
+  aktarCiz();
+}
+function aktarKapat() { $("aktar").classList.remove("acik"); if (!$("panel").classList.contains("acik")) $("perde").classList.remove("acik"); }
+$("aktarBtn").addEventListener("click", () => aktarAc(""));
+$("aktarKapat").addEventListener("click", aktarKapat);
+$("perde").addEventListener("click", aktarKapat);
+$("aktarMetin").addEventListener("input", aktarCiz);
+$("yapistir").addEventListener("click", async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) { const m = $("aktarMetin"); m.value = (m.value.trim() ? m.value.trim() + "\n" : "") + t; aktarCiz(); }
+    else bildir("Panoda yazı yok. Önce WhatsApp'ta mesajı kopyala.");
+  } catch (e) {
+    $("aktarMetin").focus();
+    bildir("Kutuya basılı tutup Yapıştır de");
+  }
+});
+// --- Ekran görüntüsü / el yazısı fotoğrafından oku ---
+const OKUYUCU = "https://nelazim-okuyucu.netlify.app/api/oku";
+function kucult(dosya, enBuyuk = 1600) {
+  return new Promise((coz, red) => {
+    const img = new Image();
+    img.onload = () => {
+      const o = Math.min(1, enBuyuk / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * o); c.height = Math.round(img.height * o);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      coz(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = red;
+    img.src = URL.createObjectURL(dosya);
+  });
+}
+async function gorselOku(dosyalar) {
+  dosyalar = [...dosyalar].filter((f) => f.type.startsWith("image/")).slice(0, 4);
+  if (!dosyalar.length) return;
+  const btn = $("fotoBtn");
+  btn.disabled = true; btn.textContent = "Okunuyor…";
+  try {
+    const gorseller = await Promise.all(dosyalar.map((f) => kucult(f)));
+    const r = await fetch(OKUYUCU, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gorseller }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.hata || r.status);
+    gorselUrunler.push(...(j.urunler || []));
+    aktarCiz();
+    bildir(j.urunler && j.urunler.length ? `${j.urunler.length} ürün bulundu` : "Görselde ürün bulamadım");
+  } catch (e) {
+    console.error(e);
+    bildir("Okuyamadım, internet bağlantısını kontrol et");
+  } finally {
+    btn.disabled = false; btn.textContent = "📷 Ekran görüntüsü / fotoğraf";
+  }
+}
+$("fotoBtn").addEventListener("click", () => $("fotoSec").click());
+$("fotoSec").addEventListener("change", (e) => { gorselOku(e.target.files); e.target.value = ""; });
+window.gorselOku = gorselOku; // yerel uygulamanın paylaş eklentisi buradan çağırır
+
+$("aktarEkle").addEventListener("click", () => {
+  const n = ekleCoklu(aktarSecim.filter((x) => x.sec).map((x) => x.ad));
+  aktarKapat();
+  bildir(n ? `${n} ürün listeye eklendi` : "Hepsi zaten listede");
+});
+// Android: WhatsApp'ta mesaja basılı tut → Paylaş → "Ne lazım?"
+const paylasilan = [url.searchParams.get("text"), url.searchParams.get("title")].filter(Boolean).join("\n");
+if (paylasilan) setTimeout(() => aktarAc(paylasilan), 400);
+
+window.__test = { mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
