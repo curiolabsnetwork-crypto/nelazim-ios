@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Marketten ne lazım?</title>
+<meta name="theme-color" content="#ff7a59">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ne lazım?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff8ef; --kart:#ffffff; --yazi:#2d2a32; --soluk:#8a8494;
+  --ana:#ff7a59; --ana2:#ffb347; --yesil:#3bb273; --wa:#25d366;
+  --golge:0 2px 10px rgba(80,50,20,.08);
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--yazi);font-family:'Nunito',system-ui,sans-serif}
+body{min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+button{font-family:inherit;border:0;cursor:pointer}
+
+header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background:linear-gradient(135deg,var(--ana),var(--ana2));color:#fff;
+  display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(255,122,89,.3)}
+header h1{flex:1;margin:0;font-size:22px;font-weight:900;letter-spacing:-.3px}
+header .alt{font-size:13px;font-weight:700;opacity:.9;display:block;margin-top:1px}
+.davet{background:#fff;color:#128c4a;border-radius:999px;padding:9px 13px;font-weight:800;font-size:14px;
+  display:flex;align-items:center;gap:6px;box-shadow:var(--golge)}
+.davet svg{width:20px;height:20px}
+
+main{padding:14px 12px}
+.bolum{font-size:14px;font-weight:800;color:var(--soluk);text-transform:uppercase;letter-spacing:.6px;margin:18px 6px 8px}
+.liste{display:flex;flex-direction:column;gap:8px}
+.urun{position:relative;display:flex;align-items:center;gap:12px;background:var(--kart);border-radius:16px;
+  min-height:60px;padding:10px 8px 10px 16px;box-shadow:var(--golge);user-select:none;transition:opacity .25s,transform .15s}
+.urun:active{transform:scale(.985)}
+.urun .nokta{width:12px;height:12px;border-radius:50%;flex:none}
+.urun .ad{flex:1;font-size:21px;font-weight:800;position:relative;line-height:1.2;padding:2px 0}
+.urun .ad span{position:relative}
+.urun .ad span::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:3px;border-radius:3px;
+  background:var(--yesil);transform:scaleX(0);transform-origin:left;transition:transform .28s ease}
+.urun.alindi{opacity:.55;background:#f4f1ea;box-shadow:none}
+.urun.alindi .ad{color:var(--soluk)}
+.urun.alindi .ad span::after{transform:scaleX(1)}
+.tik{width:34px;height:34px;border-radius:50%;border:3px solid #e6ddd0;flex:none;display:grid;place-items:center;transition:.2s}
+.urun.alindi .tik{background:var(--yesil);border-color:var(--yesil)}
+.tik svg{width:18px;height:18px;opacity:0;transition:.2s}
+.urun.alindi .tik svg{opacity:1}
+.sil{width:40px;height:40px;border-radius:12px;background:transparent;color:#c9bfb2;font-size:24px;font-weight:700;flex:none}
+.bos{text-align:center;color:var(--soluk);font-weight:700;font-size:18px;padding:50px 20px}
+.bos b{display:block;font-size:44px;margin-bottom:10px}
+.temizle{display:block;margin:14px auto 0;background:#eaf7ef;color:#1f8a52;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px}
+
+.altBar{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;gap:10px;padding:0 12px}
+.ekleBtn{background:linear-gradient(135deg,var(--ana),var(--ana2));color:#fff;font-size:20px;font-weight:900;
+  padding:16px 30px;border-radius:999px;box-shadow:0 8px 22px rgba(255,122,89,.45);display:flex;align-items:center;gap:8px}
+.aktarBtn{background:#fff;color:#128c4a;font-size:16px;font-weight:900;padding:12px 18px;border-radius:999px;
+  box-shadow:0 6px 18px rgba(18,140,74,.22);display:flex;align-items:center;gap:7px;border:2px solid #c9efd8;line-height:1.1;text-align:left}
+.aktarBtn svg{width:24px;height:24px;flex:none}
+.secici{background:#fff3e8;border:2px solid #ffd2bf;border-radius:18px;padding:12px;margin:6px 0 4px}
+.seciciBas{display:flex;align-items:center;margin-bottom:10px;font-size:18px}
+.seciciBas b{flex:1}
+.kapatX{background:transparent;font-size:26px;color:var(--soluk);width:36px;height:36px}
+.yazSatir{display:flex;gap:8px;margin-top:10px}
+.ara.kucuk{font-size:17px;padding:11px 13px}
+.yazSatir .tamam{padding:11px 16px}
+.ipucu{font-size:15px;font-weight:700;color:var(--soluk);margin:4px 4px 10px;line-height:1.4}
+textarea.ara{width:100%;min-height:110px;resize:vertical;font-size:17px}
+.yapistir.ikinci{background:#fff;color:#128c4a;border:2px solid #c9efd8}
+.yapistir:disabled{opacity:.7}
+.yapistir{width:100%;background:#25d366;color:#fff;font-weight:900;font-size:18px;padding:15px;border-radius:14px;margin-bottom:10px}
+.aktarAlt{padding:10px 14px calc(16px + env(safe-area-inset-bottom));border-top:1px solid #f0e4d4}
+.aktarAlt .tamam{width:100%;font-size:19px;padding:16px}
+.aktarAlt .tamam:disabled{background:#cfe9d9}
+.ekleBtn b{font-size:28px;line-height:0}
+
+/* Ekleme paneli */
+.perde{position:fixed;inset:0;background:rgba(40,30,20,.35);z-index:10;opacity:0;pointer-events:none;transition:.2s}
+.perde.acik{opacity:1;pointer-events:auto}
+.panel{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg);border-radius:24px 24px 0 0;
+  height:86vh;height:calc(100dvh - 76px);max-height:calc(100dvh - 76px);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s ease;
+  box-shadow:0 -6px 30px rgba(0,0,0,.15)}
+.panel.acik{transform:none}
+.panel.ust{z-index:12}
+.panelBas{padding:12px 14px 10px;display:flex;gap:8px;align-items:center}
+.ara{flex:1;font-family:inherit;font-size:19px;font-weight:700;padding:14px 16px;border-radius:14px;border:2px solid #f0e4d4;background:#fff;color:var(--yazi);outline:none}
+.ara:focus{border-color:var(--ana)}
+.tamam{background:var(--yesil);color:#fff;font-weight:900;font-size:17px;padding:14px 16px;border-radius:14px}
+.panelIc{flex:1;overflow-y:auto;padding:0 12px calc(30px + env(safe-area-inset-bottom))}
+.cipler{display:flex;flex-wrap:wrap;gap:8px}
+.cip{background:#fff;border:2px solid #f0e4d4;border-radius:999px;padding:10px 15px;font-size:17px;font-weight:800;color:var(--yazi);
+  box-shadow:var(--golge);transition:.15s}
+.cip:active{transform:scale(.94)}
+.cip.secili{background:var(--yesil);border-color:var(--yesil);color:#fff}
+.cip.secili::before{content:"✓ "}
+.cip.yeni{border-style:dashed;border-color:var(--ana);color:var(--ana)}
+.kat{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border-radius:14px;padding:14px 16px;margin-top:8px;
+  font-size:18px;font-weight:800;color:var(--yazi);text-align:left;box-shadow:var(--golge)}
+.kat .nokta{width:14px;height:14px;border-radius:50%}
+.kat .ok{margin-left:auto;color:var(--soluk);transition:.2s}
+.kat.acik .ok{transform:rotate(90deg)}
+.katIc{padding:10px 2px 4px}
+
+.bildirim{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#2d2a32;color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;z-index:20;opacity:0;pointer-events:none;
+  transition:.25s;display:flex;gap:14px;align-items:center;white-space:nowrap}
+.bildirim.goster{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.bildirim button{background:transparent;color:var(--ana2);font-weight:900;font-size:15px}
+.durum{font-size:12px;font-weight:700;color:var(--soluk);text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Marketten ne lazım?<span class="alt" id="altYazi">Yükleniyor…</span></h1>
+  <button class="davet" id="davetBtn" aria-label="WhatsApp ile davet et">
+    <svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>
+    Davet et
+  </button>
+</header>
+
+<main>
+  <div id="lazimBas" class="bolum">Lazım olanlar</div>
+  <div id="lazim" class="liste"></div>
+  <div id="bos" class="bos" hidden><b>🛒</b>Liste boş.<br>Aşağıdaki <span style="color:var(--ana)">Ekle</span> düğmesiyle başla.</div>
+  <div id="sepetBas" class="bolum" hidden>Sepette</div>
+  <div id="sepet" class="liste"></div>
+  <button id="temizleBtn" class="temizle" hidden>Sepettekileri listeden kaldır</button>
+  <div class="durum" id="durum"></div>
+</main>
+
+<div class="altBar">
+  <button class="aktarBtn" id="aktarBtn"><svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span>Mesaj /<br>fotoğraftan</span></button>
+  <button class="ekleBtn" id="ekleBtn"><b>+</b> Ekle</button>
+</div>
+
+<div class="perde" id="perde"></div>
+<div class="panel" id="panel" role="dialog" aria-label="Ürün ekle">
+  <div class="panelBas">
+    <input class="ara" id="ara" placeholder="Ürün ara ya da yaz…" autocomplete="off" enterkeyhint="done">
+    <button class="tamam" id="tamamBtn">Bitti</button>
+  </div>
+  <div class="panelIc" id="panelIc"></div>
+</div>
+
+<div class="panel ust" id="aktar" role="dialog" aria-label="WhatsApp listesini aktar">
+  <div class="panelBas"><b style="flex:1;font-size:20px;font-weight:900">WhatsApp listesini aktar</b><button class="kapatX" id="aktarKapat" aria-label="Kapat">×</button></div>
+  <div class="panelIc">
+    <div class="ipucu">WhatsApp mesajının ya da kağıda yazılmış listenin <b>ekran görüntüsünü / fotoğrafını</b> seç; ürünleri ben ayıklarım. Birden çok görsel seçebilirsin.</div>
+    <button class="yapistir" id="fotoBtn">📷 Ekran görüntüsü / fotoğraf</button>
+    <input type="file" id="fotoSec" accept="image/*" multiple hidden>
+    <div class="ipucu">ya da mesajı kopyalayıp yapıştır (birkaç mesajı art arda yapıştırabilirsin):</div>
+    <button class="yapistir ikinci" id="yapistir">Kopyaladığım mesajı yapıştır</button>
+    <textarea class="ara" id="aktarMetin" placeholder="ya da mesajı buraya yapıştır / yaz (her satıra bir ürün)"></textarea>
+    <div class="bolum">Bulunan ürünler <span style="text-transform:none;font-weight:700">(eklemek istemediğine dokun)</span></div>
+    <div class="cipler" id="aktarListe"></div>
+    <div class="ipucu" id="aktarBos">Henüz ürün yok.</div>
+  </div>
+  <div class="aktarAlt"><button class="tamam" id="aktarEkle" disabled>Listeye ekle</button></div>
+</div>
+
+<div class="bildirim" id="bildirim"><span id="bildirimYazi"></span><button id="geriAl">Geri al</button></div>
+
+<script src="urunler.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -19,6 +19,11 @@ workflows:
     scripts:
       - name: Eklentiler (npm)
         script: npm ci
+      - name: Capacitor sync
+        script: |
+          set -e
+          npx cap sync ios
+          ls -la ios/App/App/public ios/App/App/capacitor.config.json
       - name: İmzalama profillerini bağla
         script: xcode-project use-profiles --project "$XCODE_PROJECT" --verbose
       - name: Derleme numarası

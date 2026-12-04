@@ -1,0 +1,12 @@
+{
+	"appId": "com.mendeburstudios.nelazim",
+	"appName": "Ne Lazım?",
+	"webDir": "www",
+	"backgroundColor": "#fff8ef",
+	"ios": {
+		"backgroundColor": "#fff8ef",
+		"contentInset": "never",
+		"scheme": "NeLazim"
+	},
+	"packageClassList": []
+}
