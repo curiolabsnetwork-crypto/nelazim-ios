@@ -1,4 +1,4 @@
-const S = "nelazim-v4";
+const S = "nelazim-v5";
 const DOSYALAR = ["./", "index.html", "app.js", "urunler.js", "manifest.webmanifest", "icon-192.png", "icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(S).then((c) => c.addAll(DOSYALAR))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== S).map((x) => caches.delete(x))))); self.clients.claim(); });

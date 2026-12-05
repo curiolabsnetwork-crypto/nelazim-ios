@@ -45,7 +45,7 @@ const ref = doc(db, "listeler", listeId);
 // iOS uygulamasında liste kimliğini paylaşım eklentisine ver (WhatsApp > Paylaş > Ne Lazım?)
 try {
   const C = window.Capacitor;
-  if (C && C.isNativePlatform && C.isNativePlatform()) C.registerPlugin("ListeKoprusu").listeKaydet({ id: listeId }).catch(() => {});
+  if (C && C.isNativePlatform && C.isNativePlatform() && C.nativePromise) C.nativePromise("ListeKoprusu", "listeKaydet", { id: listeId }).catch(() => {});
 } catch (e) { /* web'de yok */ }
 setDoc(ref, { guncel: serverTimestamp() }, { merge: true }).catch(hataGoster);
 
