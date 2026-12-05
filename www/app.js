@@ -42,6 +42,11 @@ if (listeId && /^[a-z0-9]{16,40}$/.test(listeId)) {
 }
 if (url.searchParams.has("text") || url.searchParams.has("title")) history.replaceState(null, "", location.pathname);
 const ref = doc(db, "listeler", listeId);
+// iOS uygulamasında liste kimliğini paylaşım eklentisine ver (WhatsApp > Paylaş > Ne Lazım?)
+try {
+  const C = window.Capacitor;
+  if (C && C.isNativePlatform && C.isNativePlatform()) C.registerPlugin("ListeKoprusu").listeKaydet({ id: listeId }).catch(() => {});
+} catch (e) { /* web'de yok */ }
 setDoc(ref, { guncel: serverTimestamp() }, { merge: true }).catch(hataGoster);
 
 // --- Ürün bilgileri ---

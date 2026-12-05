@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 const IZINLI = ["https://market-listesi-md.web.app", "https://market-listesi-md.firebaseapp.com",
   "capacitor://localhost", "http://localhost", "https://localhost", "ionic://localhost", "http://localhost:8765"];
 
-const TALIMAT = `Bu görsel bir market/alışveriş listesi içeriyor: WhatsApp (ya da başka mesajlaşma) ekran görüntüsü, el yazısı kağıt, not uygulaması ya da fiş olabilir.
+const TALIMAT = `Bu görsel ya da metin bir market/alışveriş listesi içeriyor: WhatsApp (ya da başka mesajlaşma) ekran görüntüsü, el yazısı kağıt, not uygulaması ya da fiş olabilir.
 Görevin: alınacak ürünleri çıkar.
 Kurallar:
 - Yalnız alınacak ürünleri yaz. Kişi adlarını, saatleri, tarihleri, "Bugün/Dün" etiketlerini, selamlaşmayı, sohbet cümlelerini ("evet gönderdim", "tamam" vb.), telefon arayüz yazılarını ("Mesaj kopyalandı", "Bir mesaj yazın") ATLA.
@@ -30,8 +30,9 @@ export default async (req) => {
 
   let body;
   try { body = await req.json(); } catch { return Response.json({ hata: "JSON değil" }, { status: 400, headers: h }); }
-  const gorseller = (Array.isArray(body.gorseller) ? body.gorseller : [body.gorsel]).filter(Boolean).slice(0, 4);
-  if (!gorseller.length) return Response.json({ hata: "görsel yok" }, { status: 400, headers: h });
+  const gorseller = (Array.isArray(body.gorseller) ? body.gorseller : [body.gorsel]).filter(Boolean).slice(0, 6);
+  const yazi = typeof body.metin === "string" ? body.metin.slice(0, 20000).trim() : "";
+  if (!gorseller.length && !yazi) return Response.json({ hata: "görsel ya da metin yok" }, { status: 400, headers: h });
 
   const icerik = [];
   for (const g of gorseller) {
@@ -39,6 +40,7 @@ export default async (req) => {
     if (!m || m[2].length > 6_000_000) return Response.json({ hata: "görsel biçimi/boyutu uygun değil" }, { status: 400, headers: h });
     icerik.push({ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } });
   }
+  if (yazi) icerik.push({ type: "text", text: `Paylaşılan mesaj metni (görsel yerine ya da görsele ek olarak):\n<<<\n${yazi}\n>>>` });
   icerik.push({ type: "text", text: TALIMAT });
 
   try {
