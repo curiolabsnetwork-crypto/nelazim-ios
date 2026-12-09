@@ -12,10 +12,10 @@ final class ShareViewController: UIViewController {
     private let trLocale = Locale(identifier: "tr_TR")
 
     // Renkler (uygulamayla aynı)
-    private let krem = UIColor(red: 1.0, green: 0.973, blue: 0.937, alpha: 1)
-    private let mercan = UIColor(red: 1.0, green: 0.45, blue: 0.35, alpha: 1)
-    private let yesil = UIColor(red: 0.231, green: 0.698, blue: 0.451, alpha: 1)
-    private let koyu = UIColor(red: 0.24, green: 0.2, blue: 0.18, alpha: 1)
+    private let krem = UIColor(red: 1.0, green: 0.98, blue: 0.965, alpha: 1)
+    private let mercan = UIColor(red: 0.851, green: 0.282, blue: 0.059, alpha: 1)
+    private let yesil = UIColor(red: 0.851, green: 0.282, blue: 0.059, alpha: 1)
+    private let koyu = UIColor(red: 0.122, green: 0.137, blue: 0.157, alpha: 1)
 
     private let kart = UIView()
     private let baslik = UILabel()
@@ -71,7 +71,7 @@ final class ShareViewController: UIViewController {
 
         not.text = "Görsel, ürünleri çıkarmak için okunur; saklanmaz."
         not.font = .systemFont(ofSize: 12)
-        not.textColor = .secondaryLabel
+        not.textColor = UIColor(red: 0.294, green: 0.333, blue: 0.388, alpha: 1)
         not.numberOfLines = 0
 
         geriAlDugme.setTitle("Geri al", for: .normal)

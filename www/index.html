@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Marketten ne lazım?</title>
-<meta name="theme-color" content="#ff7a59">
+<meta name="theme-color" content="#e8590c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ne lazım?">
@@ -13,131 +13,170 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#fff8ef; --kart:#ffffff; --yazi:#2d2a32; --soluk:#8a8494;
-  --ana:#ff7a59; --ana2:#ffb347; --yesil:#3bb273; --wa:#25d366;
-  --golge:0 2px 10px rgba(80,50,20,.08);
+  --bg:#fffaf6; --kart:#ffffff; --yazi:#1f2328; --soluk:#4b5563; --cizgi:#f0e2d6;
+  --ana:#d9480f; --ana2:#e8590c; --anaKoyu:#b93c0c; --acik:#fff1e8; --acik2:#ffd8c2;
+  --wa:#1fa855; --golge:0 1px 2px rgba(60,30,10,.06),0 4px 14px rgba(60,30,10,.06);
 }
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--yazi);font-family:'Nunito',system-ui,sans-serif}
-body{min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-button{font-family:inherit;border:0;cursor:pointer}
+html,body{margin:0;background:var(--bg);color:var(--yazi);font-family:'Nunito',system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{min-height:100vh;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+button{font-family:inherit;border:0;cursor:pointer;color:inherit}
+svg.ik{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
-  background:linear-gradient(135deg,var(--ana),var(--ana2));color:#fff;
-  display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(255,122,89,.3)}
-header h1{flex:1;margin:0;font-size:22px;font-weight:900;letter-spacing:-.3px}
-header .alt{font-size:13px;font-weight:700;opacity:.9;display:block;margin-top:1px}
-.davet{background:#fff;color:#128c4a;border-radius:999px;padding:9px 13px;font-weight:800;font-size:14px;
-  display:flex;align-items:center;gap:6px;box-shadow:var(--golge)}
-.davet svg{width:20px;height:20px}
+header{position:sticky;top:0;z-index:5;padding:calc(12px + env(safe-area-inset-top)) 14px 14px 18px;
+  background:linear-gradient(135deg,var(--ana2),var(--ana));color:#fff;display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 16px rgba(217,72,15,.25)}
+header h1{flex:1;margin:0;font-size:22px;white-space:nowrap;font-weight:900;letter-spacing:-.3px;line-height:1.15}
+header .alt{font-size:14px;font-weight:700;color:#fff;opacity:.95;display:block;margin-top:3px}
+.davet{background:#fff;color:var(--anaKoyu);border-radius:999px;padding:9px 14px 9px 11px;font-weight:800;font-size:15px;
+  display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.davet svg{width:21px;height:21px}
+.yardim{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;flex:none}
 
-main{padding:14px 12px}
-.bolum{font-size:14px;font-weight:800;color:var(--soluk);text-transform:uppercase;letter-spacing:.6px;margin:18px 6px 8px}
+main{padding:10px 14px}
+.bolum{font-size:13px;font-weight:800;color:var(--soluk);text-transform:uppercase;letter-spacing:.8px;margin:18px 4px 8px}
 .liste{display:flex;flex-direction:column;gap:8px}
-.urun{position:relative;display:flex;align-items:center;gap:12px;background:var(--kart);border-radius:16px;
-  min-height:60px;padding:10px 8px 10px 16px;box-shadow:var(--golge);user-select:none;transition:opacity .25s,transform .15s}
+.urun{position:relative;display:flex;align-items:center;gap:12px;background:var(--kart);border-radius:16px;border:1px solid var(--cizgi);
+  min-height:60px;padding:10px 6px 10px 14px;box-shadow:var(--golge);user-select:none;-webkit-user-select:none;transition:opacity .25s,transform .15s}
 .urun:active{transform:scale(.985)}
-.urun .nokta{width:12px;height:12px;border-radius:50%;flex:none}
-.urun .ad{flex:1;font-size:21px;font-weight:800;position:relative;line-height:1.2;padding:2px 0}
+.urun .nokta{width:10px;height:10px;border-radius:50%;flex:none;opacity:.85}
+.urun .ad{flex:1;font-size:20px;font-weight:800;position:relative;line-height:1.25;padding:2px 0;color:var(--yazi)}
 .urun .ad span{position:relative}
-.urun .ad span::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:3px;border-radius:3px;
-  background:var(--yesil);transform:scaleX(0);transform-origin:left;transition:transform .28s ease}
-.urun.alindi{opacity:.55;background:#f4f1ea;box-shadow:none}
-.urun.alindi .ad{color:var(--soluk)}
+.urun .ad span::after{content:"";position:absolute;left:-3px;right:-3px;top:54%;height:2.5px;border-radius:3px;
+  background:var(--ana);transform:scaleX(0);transform-origin:left;transition:transform .28s ease}
+.urun.alindi{background:#faf5f1;box-shadow:none;border-color:transparent}
+.urun.alindi .ad{color:#6b7280}
 .urun.alindi .ad span::after{transform:scaleX(1)}
-.tik{width:34px;height:34px;border-radius:50%;border:3px solid #e6ddd0;flex:none;display:grid;place-items:center;transition:.2s}
-.urun.alindi .tik{background:var(--yesil);border-color:var(--yesil)}
+.tik{width:32px;height:32px;border-radius:50%;border:2.5px solid #e3c9b8;flex:none;display:grid;place-items:center;transition:.2s;background:#fff}
+.urun.alindi .tik{background:var(--ana);border-color:var(--ana)}
 .tik svg{width:18px;height:18px;opacity:0;transition:.2s}
 .urun.alindi .tik svg{opacity:1}
-.sil{width:40px;height:40px;border-radius:12px;background:transparent;color:#c9bfb2;font-size:24px;font-weight:700;flex:none}
-.bos{text-align:center;color:var(--soluk);font-weight:700;font-size:18px;padding:50px 20px}
-.bos b{display:block;font-size:44px;margin-bottom:10px}
-.temizle{display:block;margin:14px auto 0;background:#eaf7ef;color:#1f8a52;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px}
+.sil{width:40px;height:40px;border-radius:12px;background:transparent;color:#9ca3af;font-size:24px;font-weight:700;flex:none}
+.bos{text-align:center;color:var(--soluk);font-weight:700;font-size:17px;line-height:1.5;padding:48px 24px 20px}
+.bos .resim{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:var(--acik);display:grid;place-items:center;color:var(--ana)}
+.bos .resim svg{width:50px;height:50px;stroke-width:1.9}
+.bos b{display:block;color:var(--yazi);font-size:22px;font-weight:900;margin-bottom:6px}
+.nasil{margin-top:18px;background:transparent;color:var(--ana);font-weight:800;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.nasil.alt{display:block;margin:22px auto 0;font-size:15px;color:var(--soluk)}
+.temizle{display:block;margin:16px auto 0;background:var(--acik);color:var(--anaKoyu);font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px}
 
-.altBar{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;gap:10px;padding:0 12px}
-.ekleBtn{background:linear-gradient(135deg,var(--ana),var(--ana2));color:#fff;font-size:20px;font-weight:900;
-  padding:16px 30px;border-radius:999px;box-shadow:0 8px 22px rgba(255,122,89,.45);display:flex;align-items:center;gap:8px}
-.aktarBtn{background:#fff;color:#128c4a;font-size:16px;font-weight:900;padding:12px 18px;border-radius:999px;
-  box-shadow:0 6px 18px rgba(18,140,74,.22);display:flex;align-items:center;gap:7px;border:2px solid #c9efd8;line-height:1.1;text-align:left}
-.aktarBtn svg{width:24px;height:24px;flex:none}
-.secici{background:#fff3e8;border:2px solid #ffd2bf;border-radius:18px;padding:12px;margin:6px 0 4px}
+.altBar{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;gap:10px;padding:0 14px}
+.ekleBtn{background:linear-gradient(135deg,var(--ana2),var(--ana));color:#fff;font-size:19px;font-weight:900;white-space:nowrap;
+  padding:15px 26px;border-radius:999px;box-shadow:0 8px 22px rgba(217,72,15,.38);display:flex;align-items:center;gap:6px}
+.aktarBtn{background:#fff;color:var(--anaKoyu);font-size:17px;font-weight:800;padding:14px 20px;border-radius:999px;white-space:nowrap;
+  box-shadow:0 6px 18px rgba(60,30,10,.14);display:flex;align-items:center;gap:8px;border:2px solid var(--acik2)}
+.ekleBtn:active,.aktarBtn:active{transform:scale(.97)}
+
+.secici{background:var(--acik);border:2px solid var(--acik2);border-radius:18px;padding:12px;margin:6px 0 4px}
 .seciciBas{display:flex;align-items:center;margin-bottom:10px;font-size:18px}
 .seciciBas b{flex:1}
-.kapatX{background:transparent;font-size:26px;color:var(--soluk);width:36px;height:36px}
+.kapatX{background:transparent;font-size:28px;color:var(--soluk);width:40px;height:40px}
 .yazSatir{display:flex;gap:8px;margin-top:10px}
 .ara.kucuk{font-size:17px;padding:11px 13px}
 .yazSatir .tamam{padding:11px 16px}
-.ipucu{font-size:15px;font-weight:700;color:var(--soluk);margin:4px 4px 10px;line-height:1.4}
-textarea.ara{width:100%;min-height:110px;resize:vertical;font-size:17px}
-.yapistir.ikinci{background:#fff;color:#128c4a;border:2px solid #c9efd8}
-.yapistir:disabled{opacity:.7}
-.yapistir{width:100%;background:#25d366;color:#fff;font-weight:900;font-size:18px;padding:15px;border-radius:14px;margin-bottom:10px}
-.aktarAlt{padding:10px 14px calc(16px + env(safe-area-inset-bottom));border-top:1px solid #f0e4d4}
+.ipucu{font-size:16px;font-weight:600;color:var(--soluk);margin:2px 4px 12px;line-height:1.45}
+.ipucu b{color:var(--yazi)}
+textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weight:600}
+.dugme{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px;padding:15px;border-radius:14px;margin-bottom:10px}
+.dugme.dolu{background:var(--ana);color:#fff;box-shadow:0 6px 16px rgba(217,72,15,.28)}
+.dugme.cerceve{background:#fff;color:var(--anaKoyu);border:2px solid var(--acik2)}
+.dugme:disabled{opacity:.75}
+.kisayol{display:flex;gap:12px;align-items:flex-start;background:var(--acik);border-radius:14px;padding:12px 14px;margin:0 0 16px;
+  font-size:15px;font-weight:600;line-height:1.45;color:var(--yazi)}
+.kisayol svg{color:var(--ana);margin-top:1px}
+.ayrac{display:flex;align-items:center;gap:10px;color:var(--soluk);font-size:14px;font-weight:700;margin:6px 2px 12px}
+.ayrac::before,.ayrac::after{content:"";flex:1;height:1px;background:var(--cizgi)}
+.aktarAlt{padding:10px 14px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--cizgi);background:#fff}
 .aktarAlt .tamam{width:100%;font-size:19px;padding:16px}
-.aktarAlt .tamam:disabled{background:#cfe9d9}
-.ekleBtn b{font-size:28px;line-height:0}
+.aktarAlt .tamam:disabled{background:#f3e6dc;color:#8a6f5c}
 
 /* Ekleme paneli */
-.perde{position:fixed;inset:0;background:rgba(40,30,20,.35);z-index:10;opacity:0;pointer-events:none;transition:.2s}
+.perde{position:fixed;inset:0;background:rgba(31,20,12,.4);z-index:10;opacity:0;pointer-events:none;transition:.2s}
 .perde.acik{opacity:1;pointer-events:auto}
 .panel{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg);border-radius:24px 24px 0 0;
   height:86vh;height:calc(100dvh - 76px);max-height:calc(100dvh - 76px);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s ease;
   box-shadow:0 -6px 30px rgba(0,0,0,.15)}
 .panel.acik{transform:none}
 .panel.ust{z-index:12}
-.panelBas{padding:12px 14px 10px;display:flex;gap:8px;align-items:center}
-.ara{flex:1;font-family:inherit;font-size:19px;font-weight:700;padding:14px 16px;border-radius:14px;border:2px solid #f0e4d4;background:#fff;color:var(--yazi);outline:none}
+.panelBas{padding:14px 14px 10px;display:flex;gap:8px;align-items:center}
+.panelBas .baslik{flex:1;font-size:21px;font-weight:900;padding-left:4px}
+.ara{flex:1;font-family:inherit;font-size:19px;font-weight:700;padding:14px 16px;border-radius:14px;border:2px solid var(--cizgi);background:#fff;color:var(--yazi);outline:none}
+.ara::placeholder{color:#8b8f97;font-weight:600}
 .ara:focus{border-color:var(--ana)}
-.tamam{background:var(--yesil);color:#fff;font-weight:900;font-size:17px;padding:14px 16px;border-radius:14px}
-.panelIc{flex:1;overflow-y:auto;padding:0 12px calc(30px + env(safe-area-inset-bottom))}
+.tamam{background:var(--ana);color:#fff;font-weight:900;font-size:17px;padding:14px 16px;border-radius:14px}
+.panelIc{flex:1;overflow-y:auto;padding:0 14px calc(30px + env(safe-area-inset-bottom))}
 .cipler{display:flex;flex-wrap:wrap;gap:8px}
-.cip{background:#fff;border:2px solid #f0e4d4;border-radius:999px;padding:10px 15px;font-size:17px;font-weight:800;color:var(--yazi);
+.cip{background:#fff;border:2px solid var(--cizgi);border-radius:999px;padding:10px 15px;font-size:17px;font-weight:800;color:var(--yazi);
   box-shadow:var(--golge);transition:.15s}
 .cip:active{transform:scale(.94)}
-.cip.secili{background:var(--yesil);border-color:var(--yesil);color:#fff}
+.cip.secili{background:var(--ana);border-color:var(--ana);color:#fff}
 .cip.secili::before{content:"✓ "}
-.cip.yeni{border-style:dashed;border-color:var(--ana);color:var(--ana)}
-.kat{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border-radius:14px;padding:14px 16px;margin-top:8px;
+.cip.yeni{border-style:dashed;border-color:var(--ana);color:var(--anaKoyu)}
+.kat{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--cizgi);border-radius:14px;padding:14px 16px;margin-top:8px;
   font-size:18px;font-weight:800;color:var(--yazi);text-align:left;box-shadow:var(--golge)}
-.kat .nokta{width:14px;height:14px;border-radius:50%}
+.kat .nokta{width:12px;height:12px;border-radius:50%}
 .kat .ok{margin-left:auto;color:var(--soluk);transition:.2s}
 .kat.acik .ok{transform:rotate(90deg)}
 .katIc{padding:10px 2px 4px}
 
 .bildirim{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
-  background:#2d2a32;color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;z-index:20;opacity:0;pointer-events:none;
+  background:#1f2328;color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;z-index:20;opacity:0;pointer-events:none;
   transition:.25s;display:flex;gap:14px;align-items:center;white-space:nowrap}
 .bildirim.goster{opacity:1;transform:translateX(-50%);pointer-events:auto}
-.bildirim button{background:transparent;color:var(--ana2);font-weight:900;font-size:15px}
+.bildirim button{background:transparent;color:#ffb48a;font-weight:900;font-size:15px}
 .durum{font-size:12px;font-weight:700;color:var(--soluk);text-align:center;margin-top:24px}
+
+/* Rehber */
+.rehber{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;
+  padding:calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom))}
+.rehber .ust{display:flex;justify-content:space-between;align-items:center}
+.rehber .noktalar{display:flex;gap:6px}
+.rehber .noktalar i{width:8px;height:8px;border-radius:4px;background:#ecd8ca;transition:.25s}
+.rehber .noktalar i.aktif{width:24px;background:var(--ana)}
+.rehber .atla{background:transparent;color:var(--soluk);font-weight:800;font-size:16px;padding:8px}
+.rehber .sahne{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.rehber .simge{width:132px;height:132px;margin:0 auto 26px;border-radius:36px;background:linear-gradient(135deg,var(--ana2),var(--ana));
+  color:#fff;display:grid;place-items:center;box-shadow:0 14px 34px rgba(217,72,15,.3)}
+.rehber .simge svg{width:66px;height:66px;stroke-width:1.9}
+.rehber .adim{font-size:14px;font-weight:800;color:var(--ana);letter-spacing:.8px;text-transform:uppercase}
+.rehber h2{font-size:27px;font-weight:900;margin:8px 0 12px;letter-spacing:-.3px;line-height:1.2}
+.rehber p{font-size:18px;font-weight:600;color:var(--soluk);line-height:1.5;margin:0 auto;max-width:340px}
+.rehber p b{color:var(--yazi)}
+.rehber .not{margin:18px auto 0;max-width:340px;background:var(--acik);border-radius:14px;padding:12px 14px;font-size:15px;font-weight:600;color:var(--yazi);line-height:1.45}
+.rehber .ileri{width:100%;background:linear-gradient(135deg,var(--ana2),var(--ana));color:#fff;font-size:19px;font-weight:900;padding:17px;border-radius:16px;
+  box-shadow:0 8px 22px rgba(217,72,15,.3)}
 </style>
 </head>
 <body>
 <header>
   <h1>Marketten ne lazım?<span class="alt" id="altYazi">Yükleniyor…</span></h1>
-  <button class="davet" id="davetBtn" aria-label="WhatsApp ile davet et">
-    <svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>
-    Davet et
-  </button>
+  <button class="davet" id="davetBtn" aria-label="WhatsApp ile davet et"><svg viewBox="0 0 24 24" fill="#1fa855"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Davet et</button>
 </header>
 
 <main>
   <div id="lazimBas" class="bolum">Lazım olanlar</div>
   <div id="lazim" class="liste"></div>
-  <div id="bos" class="bos" hidden><b>🛒</b>Liste boş.<br>Aşağıdaki <span style="color:var(--ana)">Ekle</span> düğmesiyle başla.</div>
+  <div id="bos" class="bos" hidden>
+    <div class="resim"><svg class="ik" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.8-1.4L21.5 7.5H6"/></svg></div>
+    <b>Liste boş</b>
+    Aşağıdan <b style="display:inline;font-size:inherit;color:var(--anaKoyu)">Ekle</b>'ye dokun ya da WhatsApp'taki listenin ekran görüntüsünü paylaş.
+    <br><button class="nasil" id="nasilBtn">Nasıl kullanılır?</button>
+  </div>
   <div id="sepetBas" class="bolum" hidden>Sepette</div>
   <div id="sepet" class="liste"></div>
   <button id="temizleBtn" class="temizle" hidden>Sepettekileri listeden kaldır</button>
+  <button class="nasil alt" id="yardimBtn">Nasıl kullanılır?</button>
   <div class="durum" id="durum"></div>
 </main>
 
 <div class="altBar">
-  <button class="aktarBtn" id="aktarBtn"><svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span>Mesaj /<br>fotoğraftan</span></button>
-  <button class="ekleBtn" id="ekleBtn"><b>+</b> Ekle</button>
+  <button class="aktarBtn" id="aktarBtn"><svg class="ik" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 6.5H4.5A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Fotoğraf / mesaj</span></button>
+  <button class="ekleBtn" id="ekleBtn"><svg class="ik" viewBox="0 0 24 24" style="stroke-width:3"><path d="M12 5v14M5 12h14"/></svg>Ekle</button>
 </div>
 
 <div class="perde" id="perde"></div>
@@ -149,24 +188,33 @@ textarea.ara{width:100%;min-height:110px;resize:vertical;font-size:17px}
   <div class="panelIc" id="panelIc"></div>
 </div>
 
-<div class="panel ust" id="aktar" role="dialog" aria-label="WhatsApp listesini aktar">
-  <div class="panelBas"><b style="flex:1;font-size:20px;font-weight:900">WhatsApp listesini aktar</b><button class="kapatX" id="aktarKapat" aria-label="Kapat">×</button></div>
+<div class="panel ust" id="aktar" role="dialog" aria-label="Listeyi içeri aktar">
+  <div class="panelBas"><span class="baslik">Listeyi içeri aktar</span><button class="kapatX" id="aktarKapat" aria-label="Kapat">×</button></div>
   <div class="panelIc">
-    <div class="ipucu">WhatsApp mesajının ya da kağıda yazılmış listenin <b>ekran görüntüsünü / fotoğrafını</b> seç; ürünleri ben ayıklarım. Birden çok görsel seçebilirsin.</div>
-    <button class="yapistir" id="fotoBtn">📷 Ekran görüntüsü / fotoğraf</button>
+    <div class="kisayol" id="kisayolNot" hidden><svg class="ik" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span><b>En kolayı:</b> WhatsApp'ta listenin ekran görüntüsünü al, <b>Paylaş</b>'a dokun ve <b>Ne Lazım?</b>'ı seç. Uygulamayı açmana gerek yok.</span></div>
+    <div class="ipucu">WhatsApp mesajının ya da kâğıttaki listenin <b>ekran görüntüsünü</b> seç, ürünleri ben ayıklarım.</div>
+    <button class="dugme dolu" id="fotoBtn"><svg class="ik" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 6.5H4.5A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Ekran görüntüsü seç</span></button>
     <input type="file" id="fotoSec" accept="image/*" multiple hidden>
-    <div class="ipucu">ya da mesajı kopyalayıp yapıştır (birkaç mesajı art arda yapıştırabilirsin):</div>
-    <button class="yapistir ikinci" id="yapistir">Kopyaladığım mesajı yapıştır</button>
-    <textarea class="ara" id="aktarMetin" placeholder="ya da mesajı buraya yapıştır / yaz (her satıra bir ürün)"></textarea>
-    <div class="bolum">Bulunan ürünler <span style="text-transform:none;font-weight:700">(eklemek istemediğine dokun)</span></div>
+    <div class="ayrac">ya da</div>
+    <button class="dugme cerceve" id="yapistir"><svg class="ik" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2A2 2 0 0 1 20 6.5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg><span>Kopyaladığım mesajı yapıştır</span></button>
+    <textarea class="ara" id="aktarMetin" placeholder="Mesajı buraya yapıştır ya da yaz (her satıra bir ürün)"></textarea>
+    <div class="bolum">Bulunan ürünler</div>
+    <div class="ipucu" style="margin-top:-4px">Eklemek istemediğine dokun.</div>
     <div class="cipler" id="aktarListe"></div>
     <div class="ipucu" id="aktarBos">Henüz ürün yok.</div>
   </div>
   <div class="aktarAlt"><button class="tamam" id="aktarEkle" disabled>Listeye ekle</button></div>
 </div>
 
+<div class="rehber" id="rehber" hidden role="dialog" aria-label="Nasıl kullanılır">
+  <div class="ust"><div class="noktalar" id="rehberNokta"><i></i><i></i><i></i></div><button class="atla" id="rehberAtla">Geç</button></div>
+  <div class="sahne" id="rehberSahne"></div>
+  <button class="ileri" id="rehberIleri">Devam</button>
+</div>
+
 <div class="bildirim" id="bildirim"><span id="bildirimYazi"></span><button id="geriAl">Geri al</button></div>
 
+<script src="mendebur-uzak.js"></script>
 <script src="urunler.js"></script>
 <script type="module" src="app.js"></script>
 </body>

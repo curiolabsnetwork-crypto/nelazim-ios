@@ -84,6 +84,7 @@ function ciz() {
   $("lazim").replaceChildren(...lazim.map(satir));
   $("sepet").replaceChildren(...sepet.map(satir));
   $("bos").hidden = ilkYukleme || lazim.length > 0 || sepet.length > 0;
+  $("yardimBtn").hidden = !$("bos").hidden || ilkYukleme;
   $("lazimBas").hidden = lazim.length === 0;
   $("sepetBas").hidden = sepet.length === 0;
   $("temizleBtn").hidden = sepet.length === 0;
@@ -343,9 +344,15 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
+const SURUM = "1.0.4";
+const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
+try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
 $("davetBtn").addEventListener("click", () => {
   const link = `${location.protocol.startsWith("http") ? location.origin + location.pathname : "https://market-listesi-md.web.app/"}?l=${listeId}`;
-  const metin = `🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n${link}`;
+  // Metin panelden (mendeburstudios.com/control → Ne Lazım? → paylasMetni) App Store onayı beklemeden değişir; {link} yer tutucu
+  let sablon = window.UzakAyar ? UzakAyar.al("paylasMetni", PAYLAS_VARSAYILAN) : PAYLAS_VARSAYILAN;
+  if (typeof sablon !== "string" || !sablon.trim()) sablon = PAYLAS_VARSAYILAN;
+  const metin = sablon.includes("{link}") ? sablon.replace("{link}", link) : sablon + "\n" + link;
   location.href = "https://wa.me/?text=" + encodeURIComponent(metin);
 });
 
@@ -495,7 +502,8 @@ async function gorselOku(dosyalar) {
   dosyalar = [...dosyalar].filter((f) => f.type.startsWith("image/")).slice(0, 4);
   if (!dosyalar.length) return;
   const btn = $("fotoBtn");
-  btn.disabled = true; btn.textContent = "Okunuyor…";
+  const btnYazi = btn.querySelector("span");
+  btn.disabled = true; btnYazi.textContent = "Okunuyor…";
   try {
     const gorseller = await Promise.all(dosyalar.map((f) => kucult(f)));
     const r = await fetch(OKUYUCU, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gorseller }) });
@@ -508,7 +516,7 @@ async function gorselOku(dosyalar) {
     console.error(e);
     bildir("Okuyamadım, internet bağlantısını kontrol et");
   } finally {
-    btn.disabled = false; btn.textContent = "📷 Ekran görüntüsü / fotoğraf";
+    btn.disabled = false; btnYazi.textContent = "Ekran görüntüsü seç";
   }
 }
 $("fotoBtn").addEventListener("click", () => $("fotoSec").click());
@@ -524,4 +532,39 @@ $("aktarEkle").addEventListener("click", () => {
 const paylasilan = [url.searchParams.get("text"), url.searchParams.get("title")].filter(Boolean).join("\n");
 if (paylasilan) setTimeout(() => aktarAc(paylasilan), 400);
 
-window.__test = { mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
+const yerliMi = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+// --- Basit rehber (ilk açılışta bir kez; "?" ile yeniden) ---
+const IK = {
+  paylas: '<svg class="ik" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  tik: '<svg class="ik" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+  kisi: '<svg class="ik" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 14.2a5 5 0 0 1 5.5 5.3"/></svg>'
+};
+const REHBER = [
+  { ik: IK.paylas, b: "WhatsApp'taki listeyi aktar",
+    p: yerliMi ? "Gelen listenin <b>ekran görüntüsünü al</b>, <b>Paylaş</b>'a dokun ve <b>Ne Lazım?</b>'ı seç. Ürünler kendiliğinden listeye düşer."
+               : "Gelen listenin <b>ekran görüntüsünü al</b>, sonra <b>Fotoğraf / mesaj</b> düğmesinden seç. Ürünleri ben ayıklarım.",
+    not: yerliMi ? "İpucu: Paylaş menüsünde <b>Daha Fazla › Düzenle</b>'den Ne Lazım?'ı Favoriler'e al, hep en başta görünsün." : "" },
+  { ik: IK.tik, b: "Markette dokun, üstü çizilsin",
+    p: "Aldığın ürüne <b>dokun</b>; üstü çizilir ve <b>Sepette</b>'ye iner. Basılı tutarsan adını düzeltebilirsin." },
+  { ik: IK.kisi, b: "Evdekileri davet et",
+    p: "<b>Davet et</b> ile listeyi WhatsApp'tan gönder. Herkes aynı listeyi anında görür; biri ekler, öbürü markette işaretler." }
+];
+let rehberAdim = 0;
+function rehberCiz() {
+  const r = REHBER[rehberAdim];
+  $("rehberSahne").innerHTML = `<div class="simge">${r.ik}</div><div class="adim">Adım ${rehberAdim + 1} / ${REHBER.length}</div>
+    <h2>${r.b}</h2><p>${r.p}</p>${r.not ? `<div class="not">${r.not}</div>` : ""}`;
+  [...$("rehberNokta").children].forEach((n, i) => n.classList.toggle("aktif", i === rehberAdim));
+  $("rehberIleri").textContent = rehberAdim === REHBER.length - 1 ? "Başla" : "Devam";
+}
+function rehberAc() { rehberAdim = 0; rehberCiz(); $("rehber").hidden = false; }
+function rehberKapat() { $("rehber").hidden = true; localStorage.setItem("rehberGoruldu", "1"); }
+$("rehberIleri").addEventListener("click", () => { if (rehberAdim < REHBER.length - 1) { rehberAdim++; rehberCiz(); } else rehberKapat(); });
+$("rehberAtla").addEventListener("click", rehberKapat);
+$("yardimBtn").addEventListener("click", rehberAc);
+$("nasilBtn").addEventListener("click", rehberAc);
+$("kisayolNot").hidden = !yerliMi;
+if (!localStorage.getItem("rehberGoruldu") && !yeniKatildi) rehberAc();
+
+window.__test = { rehberAc, mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
