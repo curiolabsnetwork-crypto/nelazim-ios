@@ -88,6 +88,7 @@ function ciz() {
   $("lazimBas").hidden = lazim.length === 0;
   $("sepetBas").hidden = sepet.length === 0;
   $("temizleBtn").hidden = sepet.length === 0;
+  $("hepsiniSilBtn").hidden = lazim.length + sepet.length === 0;
   $("altYazi").textContent = ilkYukleme ? "Yükleniyor…"
     : lazim.length ? `${lazim.length} ürün lazım` + (sepet.length ? ` · ${sepet.length} sepette` : "")
     : sepet.length ? "Hepsi alındı 🎉" : "Liste boş";
@@ -121,8 +122,8 @@ function satir(x) {
   });
   return el;
 }
-$("temizleBtn").addEventListener("click", () => {
-  const sepet = Object.entries(veri.items).filter(([, v]) => v.alindi);
+function topluKaldir(hepsi) {
+  const sepet = Object.entries(veri.items).filter(([, v]) => hepsi || v.alindi);
   const args = sepet.flatMap(([id]) => [new FieldPath("items", id), deleteField()]);
   if (!args.length) return;
   updateDoc(ref, ...args).catch(hataGoster);
@@ -130,7 +131,9 @@ $("temizleBtn").addEventListener("click", () => {
     const geri = sepet.flatMap(([id, v]) => [new FieldPath("items", id), v]);
     updateDoc(ref, ...geri);
   });
-});
+}
+$("temizleBtn").addEventListener("click", () => topluKaldir(false));
+$("hepsiniSilBtn").addEventListener("click", () => topluKaldir(true));
 
 function duzenle(x) {
   const yeni = prompt("Ürünü düzelt (cins, marka, miktar):", x.ad);
@@ -344,7 +347,7 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.4";
+const SURUM = "1.0.5";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
 $("davetBtn").addEventListener("click", () => {

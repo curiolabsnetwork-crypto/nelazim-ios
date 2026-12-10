@@ -63,7 +63,10 @@ main{padding:10px 14px}
 .bos b{display:block;color:var(--yazi);font-size:22px;font-weight:900;margin-bottom:6px}
 .nasil{margin-top:18px;background:transparent;color:var(--ana);font-weight:800;font-size:16px;text-decoration:underline;text-underline-offset:3px}
 .nasil.alt{display:block;margin:22px auto 0;font-size:15px;color:var(--soluk)}
-.temizle{display:block;margin:16px auto 0;background:var(--acik);color:var(--anaKoyu);font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px}
+.toplu{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.temizle.hepsi{background:#fff;border:2px solid var(--acik2)}
+.temizle svg{width:19px;height:19px}
+.temizle{display:flex;align-items:center;gap:7px;margin:0;background:var(--acik);color:var(--anaKoyu);font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px}
 
 .altBar{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;gap:10px;padding:0 14px}
 .ekleBtn{background:linear-gradient(135deg,var(--ana2),var(--ana));color:#fff;font-size:19px;font-weight:900;white-space:nowrap;
@@ -169,7 +172,10 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
   </div>
   <div id="sepetBas" class="bolum" hidden>Sepette</div>
   <div id="sepet" class="liste"></div>
-  <button id="temizleBtn" class="temizle" hidden>Sepettekileri listeden kaldır</button>
+  <div class="toplu">
+    <button id="temizleBtn" class="temizle" hidden>Sepettekileri kaldır</button>
+    <button id="hepsiniSilBtn" class="temizle hepsi" hidden><svg class="ik" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>Listeyi temizle</button>
+  </div>
   <button class="nasil alt" id="yardimBtn">Nasıl kullanılır?</button>
   <div class="durum" id="durum"></div>
 </main>
