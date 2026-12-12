@@ -58,12 +58,12 @@ KATEGORILER.forEach((k, i) => k.urunler.forEach((u, j) => { if (!katBul[tr(u)]) 
 const DIGER = { i: 99, j: 0, renk: "#c9bfb2" };
 const tumUrunler = [...new Set(KATEGORILER.flatMap((k) => k.urunler))];
 
-let veri = { items: {}, sayac: {}, son: {} };
+let veri = { items: {}, sayac: {}, son: {}, kayitli: {} };
 let ilkYukleme = true;
 
 onSnapshot(ref, (s) => {
   const d = s.data() || {};
-  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {}, ortak: !!d.ortak };
+  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {}, ortak: !!d.ortak, kayitli: d.kayitli || {} };
   if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) ortakIlkSayim();
   ilkYukleme = false;
   $("durum").textContent = s.metadata.fromCache ? "Çevrimdışı: değişiklikler bağlanınca gönderilecek" : "";
@@ -93,6 +93,7 @@ function ciz() {
   $("sepetBas").hidden = sepet.length === 0;
   $("temizleBtn").hidden = sepet.length === 0;
   $("hepsiniSilBtn").hidden = lazim.length + sepet.length === 0;
+  $("kaydetBtn").hidden = lazim.length === 0;
   $("davetYazi").textContent = lazim.length ? "Gönder" : "Davet et";
   $("altYazi").textContent = ilkYukleme ? "Yükleniyor…"
     : lazim.length ? `${lazim.length} ürün lazım` + (sepet.length ? ` · ${sepet.length} sepette` : "")
@@ -147,6 +148,78 @@ function topluKaldir(hepsi) {
 $("temizleBtn").addEventListener("click", () => topluKaldir(false));
 $("hepsiniSilBtn").addEventListener("click", () => topluKaldir(true));
 
+// --- Hazır listeler (ör. "Tiramisu"): şu an lazım olanları bir adla sakla, Ekle panelinden tek dokunuşla geri getir ---
+// Liste belgesinde ortak (evdeki herkes görür): kayitli.{id} = { ad, urunler: [...], t }
+function lazimAdlar() {
+  return Object.values(veri.items).filter((v) => !v.alindi).sort((a, b) => (a.t || 0) - (b.t || 0)).map((v) => v.ad);
+}
+function kayitliSirali() {
+  return Object.entries(veri.kayitli || {}).filter(([, k]) => k && k.ad && Array.isArray(k.urunler))
+    .sort((a, b) => (b[1].k || b[1].t || 0) - (a[1].k || a[1].t || 0));
+}
+function kayitAdiSor(baslik, onceki) {
+  const ad = prompt(baslik, onceki || "");
+  if (ad == null) return null;
+  const temiz = ad.trim().replace(/\s+/g, " ").slice(0, 40);
+  return temiz ? buyukHarf(temiz) : null;
+}
+$("kaydetBtn").addEventListener("click", () => {
+  const urunler = lazimAdlar();
+  if (!urunler.length) return;
+  const ad = kayitAdiSor(`Hazır liste olarak kaydet: bu ${urunler.length} ürüne bir ad ver (ör. Tiramisu, Kahvaltı)`);
+  if (!ad) return;
+  const ayni = kayitliSirali().find(([, k]) => tr(k.ad) === tr(ad));
+  if (ayni && !confirm(`“${ayni[1].ad}” hazır listesi zaten var. Şu anki listeyle değiştirilsin mi?`)) return;
+  const id = ayni ? ayni[0] : rastgele(8);
+  updateDoc(ref, new FieldPath("kayitli", id), { ad, urunler, t: Date.now() }).catch(hataGoster);
+  bildir(`“${ad}” hazır listelere eklendi`);
+  olc((o) => o.olay("liste_kaydedildi", { adet: urunler.length }));
+});
+function kayitliEkle(id, k) {
+  const geri = [];
+  const n = ekleCoklu(k.urunler, geri);
+  updateDoc(ref, new FieldPath("kayitli", id, "k"), Date.now()).catch(() => {});
+  if (!n) { bildir(`“${k.ad}” ürünleri zaten listede`); return; }
+  bildir(`${k.ad}: ${n} ürün eklendi`, () => {
+    const args = geri.flatMap(([iid, tur]) => tur === "sil" ? [new FieldPath("items", iid), deleteField()] : [new FieldPath("items", iid, "alindi"), true]);
+    if (args.length) updateDoc(ref, ...args).catch(hataGoster);
+  });
+  olc((o) => o.olay("kayitli_liste_eklendi", { adet: n }));
+}
+function kayitliMenu(id, k) {
+  const sec = $("kayitMenu");
+  $("kayitMenuBas").textContent = `${k.ad} · ${k.urunler.length} ürün`;
+  $("kayitMenuIcerik").textContent = k.urunler.join(", ");
+  const lazim = lazimAdlar();
+  $("kayitGuncelle").hidden = !lazim.length;
+  $("kayitGuncelle").textContent = `Şu anki listeyle güncelle (${lazim.length} ürün)`;
+  sec.hidden = false;
+  const kapat = () => { sec.hidden = true; };
+  $("kayitGuncelle").onclick = () => { updateDoc(ref, new FieldPath("kayitli", id, "urunler"), lazimAdlar()).catch(hataGoster); kapat(); bildir(`“${k.ad}” güncellendi`); setTimeout(panelCiz, 60); };
+  $("kayitAd").onclick = () => { const ad = kayitAdiSor("Yeni ad:", k.ad); kapat(); if (ad) { updateDoc(ref, new FieldPath("kayitli", id, "ad"), ad).catch(hataGoster); setTimeout(panelCiz, 60); } };
+  $("kayitSil").onclick = () => {
+    kapat();
+    updateDoc(ref, new FieldPath("kayitli", id), deleteField()).catch(hataGoster);
+    bildir(`“${k.ad}” silindi`, () => updateDoc(ref, new FieldPath("kayitli", id), k));
+    setTimeout(panelCiz, 60);
+  };
+  $("kayitVazgec").onclick = kapat;
+}
+function kayitliCip(id, k) {
+  const b = document.createElement("button");
+  b.className = "cip kayit";
+  b.innerHTML = `<svg class="ik" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg><span></span><small></small>`;
+  b.children[1].textContent = k.ad;
+  b.children[2].textContent = k.urunler.length;
+  let zaman, uzun = false;
+  const bitir = () => clearTimeout(zaman);
+  b.addEventListener("pointerdown", () => { uzun = false; zaman = setTimeout(() => { uzun = true; if (navigator.vibrate) navigator.vibrate(15); kayitliMenu(id, k); }, 550); });
+  b.addEventListener("pointerup", bitir); b.addEventListener("pointerleave", bitir); b.addEventListener("pointercancel", bitir);
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  b.addEventListener("click", () => { if (uzun) return; kayitliEkle(id, k); setTimeout(panelCiz, 80); });
+  return b;
+}
+
 function duzenle(x) {
   const yeni = prompt("Ürünü düzelt (cins, marka, miktar):", x.ad);
   if (yeni == null) return;
@@ -164,7 +237,7 @@ function buyukHarf(ad) {
   return ad.charAt(0).toLocaleUpperCase("tr") + ad.slice(1);
 }
 // Birden çok ürünü tek seferde ekler (WhatsApp aktarımı)
-function ekleCoklu(adlar) {
+function ekleCoklu(adlar, geri) {
   const args = [];
   const simdi = Date.now();
   const gorulen = new Set();
@@ -177,8 +250,8 @@ function ekleCoklu(adlar) {
     gorulen.add(k);
     const v = listedeVar(ad);
     if (v && !v[1].alindi) return;
-    if (v) args.push(new FieldPath("items", v[0], "alindi"), false);
-    else args.push(new FieldPath("items", rastgele(10)), { ad, alindi: false, t: simdi, at: 0 });
+    if (v) { args.push(new FieldPath("items", v[0], "alindi"), false); if (geri) geri.push([v[0], "geri"]); }
+    else { const yid = rastgele(10); args.push(new FieldPath("items", yid), { ad, alindi: false, t: simdi, at: 0 }); if (geri) geri.push([yid, "sil"]); }
     args.push(new FieldPath("sayac", k), increment(1), new FieldPath("son", k), simdi);
     yeniler.push(k);
     n++;
@@ -383,6 +456,15 @@ function panelCiz() {
     if (!tam) ciplar[ciplar.length ? "push" : "unshift"](cip($("ara").value.trim(), true));
     parcalar.push(bolumBas("Sonuçlar"), cipKutu(ciplar));
   } else {
+    const kayitlar = kayitliSirali();
+    if (kayitlar.length) {
+      parcalar.push(bolumBas("Hazır listeler"), cipKutu(kayitlar.map(([id, k]) => kayitliCip(id, k))));
+      const ip = document.createElement("div"); ip.className = "ipucu kucukIpucu"; ip.textContent = "Dokun: hepsini ekle · Basılı tut: düzenle"; parcalar.push(ip);
+    } else {
+      const ip = document.createElement("div"); ip.className = "ipucu kucukIpucu";
+      ip.textContent = "Henüz hazır liste yok. Listeni doldurup altındaki “Hazır liste olarak kaydet”e dokun (ör. Tiramisu, Kahvaltı).";
+      parcalar.push(bolumBas("Hazır listeler"), ip);
+    }
     parcalar.push(bolumBas("Sık aldıkların"), cipKutu(sikAlinanlar().map((u) => cip(u))));
     parcalar.push(bolumBas("Tüm ürünler"));
     KATEGORILER.forEach((k) => {
@@ -427,7 +509,7 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.7";
+const SURUM = "1.0.8";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
