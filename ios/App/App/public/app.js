@@ -535,18 +535,51 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.8";
+const SURUM = "1.0.9";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
-// Standart Ayarlar paneli (ortak kit _ortak/ui). Uygulamada ses yok; kendi dişli düğmemiz paneli açar.
-try {
-  if (window.MendeburUstBar) MendeburUstBar.kur({
-    oyun: "nelazim", surum: SURUM, ses: false, site: "https://market-listesi-md.web.app/belge",
-    olay: (a, p) => olc((o) => o.olay(a, p)),
-  });
-} catch (e) {}
-$("ayarBtn").addEventListener("click", () => { if (window.MendeburUstBar) MendeburUstBar.ayarlariAc(); });
+// Ayarlar (standart satırlar; ses yok). Belgeler uygulamanın içinden okunur, her zaman "‹ Geri" ile dönülür.
+$("ayarSurum").textContent = `Sürüm ${SURUM} · Mendebur Studios`;
+$("ayarBtn").addEventListener("click", () => { $("ayarPanel").hidden = false; olc((o) => o.olay("ekran", { ad: "ayarlar" })); });
+$("ayarKapat").addEventListener("click", () => { $("ayarPanel").hidden = true; });
+$("ayarPanel").addEventListener("click", (e) => {
+  if (e.target.id === "ayarPanel") { $("ayarPanel").hidden = true; return; }
+  const b = e.target.closest(".ayarSatir"); if (!b) return;
+  $("ayarPanel").hidden = true;
+  if (b.dataset.a === "rehber") { rehberTek = false; rehberAc(); } else belgeAc(b.dataset.a, b.textContent.trim());
+});
+const belgeGecmis = [];
+async function belgeAc(ad, baslik, geri) {
+  if (!geri) belgeGecmis.push([ad, baslik]);
+  $("belgeBaslik").textContent = baslik || "";
+  $("belgeIc").innerHTML = '<p style="color:var(--soluk)">Yükleniyor…</p>';
+  $("belgeEkran").hidden = false;
+  olc((o) => o.olay("belge", { ad }));
+  try {
+    const t = await (await fetch(`belge/${ad}.html`)).text();
+    const d = new DOMParser().parseFromString(t, "text/html");
+    const dil = (navigator.language || "tr").toLowerCase().startsWith("tr") ? "tr" : "en";
+    const ic = d.querySelector(`[data-dil="${dil}"]`) || d.querySelector("main");
+    $("belgeIc").innerHTML = ic ? ic.innerHTML : "";
+    $("belgeIc").scrollTop = 0;
+  } catch (e) {
+    $("belgeIc").innerHTML = '<p>Sayfa açılamadı. Bize info@mendeburgames.com adresinden ulaşabilirsin.</p>';
+  }
+}
+function belgeGeri() {
+  belgeGecmis.pop();
+  const onceki = belgeGecmis[belgeGecmis.length - 1];
+  if (onceki) belgeAc(onceki[0], onceki[1], true);
+  else { $("belgeEkran").hidden = true; $("ayarPanel").hidden = false; }
+}
+$("belgeGeri").addEventListener("click", belgeGeri);
+$("belgeIc").addEventListener("click", (e) => {
+  const a = e.target.closest("a"); if (!a) return;
+  const h = a.getAttribute("href") || "";
+  const m = h.match(/^([a-z-]+)\.html/);
+  if (m) { e.preventDefault(); belgeAc(m[1], a.textContent.trim()); }
+});
 olc((o) => {
   o.baslat({ oyun: "nelazim", surum: SURUM });
   o.ekran("liste");
@@ -749,37 +782,84 @@ if (paylasilan) setTimeout(() => aktarAc(paylasilan), 400);
 
 const yerliMi = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
-// --- Basit rehber (ilk açılışta bir kez; "?" ile yeniden) ---
-const IK = {
-  paylas: '<svg class="ik" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
-  tik: '<svg class="ik" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
-  kisi: '<svg class="ik" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 14.2a5 5 0 0 1 5.5 5.3"/></svg>'
+// --- Hareketli rehber (ilk açılışta bir kez; "Nasıl kullanılır?" ile yeniden) ---
+// Yazı az: her sahnede telefon maketinde döngülü kısa bir kullanım + bir başlık + bir cümle.
+const SEPET_IK = '<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.8-1.4L21.5 7.5H6"/></svg>';
+const PAY_IK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const WA = `<div class="wa"><div class="waUst"><i></i>Ayşe</div>
+  <div class="balon"><b>Ayşe</b>Süt<br>Yoğurt<br>Beyaz peynir<br>Domates<br>Ekmek</div><div class="alt"></div></div>`;
+const SAYFA = (uyglar) => `<div class="sayfa"><div class="bas"><i></i>Ekran Resmi</div><div class="uygSira">${uyglar}</div><div class="islem"></div></div>`;
+const UYG = (ad, renk, ic) => `<div class="uyg"><i style="background:${renk}">${ic || ""}</i>${ad}</div>`;
+const UYG_NL = (ek) => `<div class="uyg nl ${ek || ""}"><i>${SEPET_IK}</i>Ne Lazım?</div>`;
+const SAHNE = {
+  aktar: { b: "WhatsApp listesini aktar", p: yerliMi ? "Ekran görüntüsü al, Paylaş, Ne Lazım?" : "Ekran görüntüsü al, Fotoğraf / mesaj'dan seç.",
+    yardim: yerliMi ? "Paylaş'ta Ne Lazım? yok mu?" : "",
+    html: `<div class="telKap"><div class="tel"><div class="ekr s1">${WA}<div class="flas"></div><div class="kucuk"></div>
+      <div class="duzen"><div class="resim"></div><div class="pay">${PAY_IK}</div></div>
+      ${SAYFA(UYG("AirDrop", "#1d8cf8", "◎") + UYG_NL() + UYG("Notlar", "#f5c518") + UYG("Mail", "#2f7cf6", "✉"))}
+      <div class="okuKart"><div class="b">🛒 Ne Lazım?</div><div class="yuk"><span class="donen"></span>Liste okunuyor…</div>
+        <div class="tamam"><b>✓ 5 ürün listeye eklendi</b><br>Süt · Yoğurt · Beyaz peynir · Domates · Ekmek</div></div>
+      <div class="parmak"></div></div></div></div>` },
+  favori: { b: "Ne Lazım?'ı öne al", p: "Daha Fazla, Düzenle, yeşil + . Bir kere yeter.",
+    html: `<div class="telKap"><div class="tel"><div class="ekr s1b">${WA}
+      ${SAYFA(`<div class="ilkNL" style="overflow:hidden">${UYG_NL()}</div>` + UYG("AirDrop", "#1d8cf8", "◎") + UYG("Notlar", "#f5c518") + `<div class="digerNL">${UYG("Mail", "#2f7cf6", "✉")}</div>` + UYG("Daha Fazla", "#c7c7cc", "•••"))}
+      <div class="liste2"><div class="bas"><span>Uygulamalar</span><span class="duzenle">Düzenle</span></div>
+        <div class="grup">Favoriler</div>
+        <div class="satir fav"><i style="background:#34c759"></i>Mesajlar</div><div class="satir fav"><i style="background:#f5c518"></i>Notlar</div>
+        <div class="grup">Öneriler</div>
+        <div class="satir nl"><i style="background:linear-gradient(135deg,#e8590c,#d9480f)"></i>Ne Lazım?<span class="arti">+</span></div>
+        <div class="satir"><i style="background:#2f7cf6"></i>Mail</div></div>
+      <div class="parmak"></div></div></div></div>` },
+  market: { b: "Aldıkça dokun", p: "Üstü çizilir, sepete iner.",
+    html: `<div class="telKap"><div class="tel"><div class="ekr s2">
+      <div class="nlUst">Ne lazım?<span class="dv">Gönder</span></div>
+      <div class="nlBolum" style="top:68px">LAZIM OLANLAR</div><div class="nlBolum" style="top:280px">SEPETTE</div>
+      <div class="urn u1"><span class="yz">Süt</span></div><div class="urn u2"><span class="yz">Ekmek</span></div>
+      <div class="urn u3"><span class="yz">Domates</span></div><div class="urn u4"><span class="yz">Yoğurt</span></div>
+      <div class="parmak"></div></div></div></div>` },
+  birlikte: { b: "Birlikte kullan", p: "Davet et, herkes aynı listeyi görsün.",
+    html: `<div class="ikiTel s3">
+      <div class="telKap sol"><div class="tel"><div class="ekr"><div class="nlUst">Ne lazım?<span class="dv">Davet et</span></div>
+        <div class="urn" style="top:54px">Süt</div><div class="urn" style="top:86px">Ekmek</div><div class="urn" style="top:118px">Domates</div><div class="urn yeni" style="top:150px">Muz</div>
+        <div class="parmak"></div></div></div><div class="kim">Sen</div></div>
+      <div class="telKap sag"><div class="kim">Eşin</div><div class="tel"><div class="ekr"><div class="nlUst">Ne lazım?<span class="dv">Davet et</span></div>
+        <div class="liste"><div class="urn" style="top:54px">Süt</div><div class="urn" style="top:86px">Ekmek</div><div class="urn" style="top:118px">Domates</div><div class="urn yeni" style="top:150px">Muz</div></div>
+        <div class="waMsj"><div class="balon2">🛒 Market listemize katıl!<br><u>market-listesi…</u></div></div></div></div></div>
+    </div>` }
 };
-const REHBER = [
-  { ik: IK.paylas, b: "WhatsApp'taki listeyi aktar",
-    p: yerliMi ? "Gelen listenin <b>ekran görüntüsünü al</b>, <b>Paylaş</b>'a dokun ve <b>Ne Lazım?</b>'ı seç. Ürünler kendiliğinden listeye düşer."
-               : "Gelen listenin <b>ekran görüntüsünü al</b>, sonra <b>Fotoğraf / mesaj</b> düğmesinden seç. Ürünleri ben ayıklarım.",
-    not: yerliMi ? "İpucu: Paylaş menüsünde <b>Daha Fazla › Düzenle</b>'den Ne Lazım?'ı Favoriler'e al, hep en başta görünsün." : "" },
-  { ik: IK.tik, b: "Markette dokun, üstü çizilsin",
-    p: "Aldığın ürüne <b>dokun</b>; üstü çizilir ve <b>Sepette</b>'ye iner. Basılı tutarsan adını düzeltebilirsin." },
-  { ik: IK.kisi, b: "Evdekileri davet et",
-    p: "<b>Davet et</b> ile listeyi WhatsApp'tan gönder. Herkes aynı listeyi anında görür; biri ekler, öbürü markette işaretler." }
-];
-let rehberAdim = 0;
-function rehberCiz() {
-  const r = REHBER[rehberAdim];
-  $("rehberSahne").innerHTML = `<div class="simge">${r.ik}</div><div class="adim">Adım ${rehberAdim + 1} / ${REHBER.length}</div>
-    <h2>${r.b}</h2><p>${r.p}</p>${r.not ? `<div class="not">${r.not}</div>` : ""}`;
-  [...$("rehberNokta").children].forEach((n, i) => n.classList.toggle("aktif", i === rehberAdim));
-  $("rehberIleri").textContent = rehberAdim === REHBER.length - 1 ? "Başla" : "Devam";
+const REHBER = ["aktar", "market", "birlikte"];
+let rehberAdim = 0, rehberEk = null;
+function rehberOlcekle() {
+  const k = $("rehberSahne").querySelector(".telKap:not(.sol):not(.sag), .ikiTel");
+  if (!k) return;
+  const yer = $("rehberSahne").clientHeight - 130;
+  const o = Math.max(.6, Math.min(1.15, yer / 430));
+  k.style.transform = `scale(${o})`; k.style.marginBottom = `${(o - 1) * 430}px`;
 }
-function rehberAc() { rehberAdim = 0; rehberCiz(); $("rehber").hidden = false; }
+function rehberCiz() {
+  const r = SAHNE[rehberEk || REHBER[rehberAdim]];
+  $("rehberSahne").innerHTML = `${r.html}<h2>${r.b}</h2><p>${r.p}</p>${r.yardim ? `<button class="yardimLink" id="rehberYardim">${r.yardim}</button>` : ""}
+    ${rehberEk ? `<button class="yardimLink" id="rehberDon">‹ Geri</button>` : ""}`;
+  [...$("rehberNokta").children].forEach((n, i) => n.classList.toggle("aktif", i === rehberAdim));
+  $("rehberIleri").textContent = rehberEk ? "Anladım" : rehberAdim === REHBER.length - 1 ? "Başla" : "Devam";
+  if ($("rehberYardim")) $("rehberYardim").onclick = () => { rehberEk = "favori"; rehberCiz(); olc((o) => o.olay("tik", { ad: "rehber_paylas_yardim" })); };
+  if ($("rehberDon")) $("rehberDon").onclick = () => { rehberEk = null; rehberCiz(); };
+  requestAnimationFrame(rehberOlcekle);
+}
+window.addEventListener("resize", () => { if (!$("rehber").hidden) rehberOlcekle(); });
+function rehberAc(sahne) { rehberAdim = 0; rehberEk = sahne || null; $("rehber").hidden = false; rehberCiz(); }
 function rehberKapat() { if (!localStorage.getItem("rehberGoruldu")) olc((o) => o.ftueBitti()); $("rehber").hidden = true; localStorage.setItem("rehberGoruldu", "1"); }
-$("rehberIleri").addEventListener("click", () => { if (rehberAdim < REHBER.length - 1) { rehberAdim++; rehberCiz(); } else rehberKapat(); });
+$("rehberIleri").addEventListener("click", () => {
+  if (rehberEk) { const tek = rehberTek; rehberEk = null; if (tek) return rehberKapat(); return rehberCiz(); }
+  if (rehberAdim < REHBER.length - 1) { rehberAdim++; rehberCiz(); } else rehberKapat();
+});
+let rehberTek = false;
 $("rehberAtla").addEventListener("click", rehberKapat);
-$("yardimBtn").addEventListener("click", rehberAc);
-$("nasilBtn").addEventListener("click", rehberAc);
+$("yardimBtn").addEventListener("click", () => { rehberTek = false; rehberAc(); });
+$("nasilBtn").addEventListener("click", () => { rehberTek = false; rehberAc(); });
 $("kisayolNot").hidden = !yerliMi;
+$("kIzle").addEventListener("click", () => { rehberTek = true; rehberAc("aktar"); });
+$("kYok").addEventListener("click", () => { rehberTek = true; rehberAc("favori"); });
 if (!localStorage.getItem("rehberGoruldu") && !yeniKatildi) rehberAc();
 
 window.__test = { ortakAktif, ortakEnCok, ortakOran, ortakAyarla: (o) => { ortak = o; }, rehberAc, mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
