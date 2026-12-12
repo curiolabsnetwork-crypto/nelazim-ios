@@ -163,7 +163,7 @@ function kayitAdiSor(baslik, onceki) {
   const temiz = ad.trim().replace(/\s+/g, " ").slice(0, 40);
   return temiz ? buyukHarf(temiz) : null;
 }
-$("kaydetBtn").addEventListener("click", () => {
+function kaydetAkisi() {
   const urunler = lazimAdlar();
   if (!urunler.length) return;
   const ad = kayitAdiSor(`Hazır liste olarak kaydet: bu ${urunler.length} ürüne bir ad ver (ör. Tiramisu, Kahvaltı)`);
@@ -174,7 +174,33 @@ $("kaydetBtn").addEventListener("click", () => {
   updateDoc(ref, new FieldPath("kayitli", id), { ad, urunler, t: Date.now() }).catch(hataGoster);
   bildir(`“${ad}” hazır listelere eklendi`);
   olc((o) => o.olay("liste_kaydedildi", { adet: urunler.length }));
-});
+  setTimeout(hazirCiz, 80);
+}
+$("kaydetBtn").addEventListener("click", kaydetAkisi);
+
+// Üstteki "Hazır listeler" menüsü
+function hazirCiz() {
+  const kutu = $("hazirListe"); kutu.innerHTML = "";
+  const liste = kayitliSirali();
+  $("hazirBos").hidden = liste.length > 0;
+  liste.forEach(([id, k]) => {
+    const r = document.createElement("div"); r.className = "hazirSatir";
+    r.innerHTML = '<div class="ad"><span></span><small></small></div><button class="ekle">Ekle</button><button class="duz" aria-label="Düzenle">⋯</button>';
+    r.querySelector(".ad span").textContent = k.ad;
+    r.querySelector("small").textContent = `${k.urunler.length} ürün · ${k.urunler.join(", ")}`;
+    r.querySelector(".ekle").onclick = () => { kayitliEkle(id, k); $("hazirPanel").hidden = true; };
+    r.querySelector(".duz").onclick = () => { $("hazirPanel").hidden = true; kayitliMenu(id, k); };
+    kutu.append(r);
+  });
+  const n = lazimAdlar().length;
+  $("hazirKaydet").hidden = n === 0;
+  $("hazirKaydet").textContent = `Listeyi hazır liste olarak kaydet (${n} ürün)`;
+}
+$("hazirBtn").addEventListener("click", () => { hazirCiz(); $("hazirPanel").hidden = false; olc((o) => o.olay("ekran", { ad: "hazir_listeler" })); });
+$("hazirKapat").addEventListener("click", () => { $("hazirPanel").hidden = true; });
+$("hazirKaydet").addEventListener("click", () => { $("hazirPanel").hidden = true; kaydetAkisi(); });
+$("hazirPanel").addEventListener("click", (e) => { if (e.target.id === "hazirPanel") $("hazirPanel").hidden = true; });
+$("kayitMenu").addEventListener("click", (e) => { if (e.target.id === "kayitMenu") $("kayitMenu").hidden = true; });
 function kayitliEkle(id, k) {
   const geri = [];
   const n = ekleCoklu(k.urunler, geri);
@@ -513,6 +539,14 @@ const SURUM = "1.0.8";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
+// Standart Ayarlar paneli (ortak kit _ortak/ui). Uygulamada ses yok; kendi dişli düğmemiz paneli açar.
+try {
+  if (window.MendeburUstBar) MendeburUstBar.kur({
+    oyun: "nelazim", surum: SURUM, ses: false, site: "https://market-listesi-md.web.app/belge",
+    olay: (a, p) => olc((o) => o.olay(a, p)),
+  });
+} catch (e) {}
+$("ayarBtn").addEventListener("click", () => { if (window.MendeburUstBar) MendeburUstBar.ayarlariAc(); });
 olc((o) => {
   o.baslat({ oyun: "nelazim", surum: SURUM });
   o.ekran("liste");

@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mendebur-ustbar.css">
 <style>
 :root{
   --bg:#fffaf6; --kart:#ffffff; --yazi:#1f2328; --soluk:#4b5563; --cizgi:#f0e2d6;
@@ -28,11 +29,25 @@ body{min-height:100vh;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 button{font-family:inherit;border:0;cursor:pointer;color:inherit}
 svg.ik{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-header{position:sticky;top:0;z-index:5;padding:calc(12px + env(safe-area-inset-top)) 14px 14px 18px;
-  background:linear-gradient(135deg,var(--ana2),var(--ana));color:#fff;display:flex;align-items:center;gap:8px;
+header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 14px 12px 18px;
+  background:linear-gradient(135deg,var(--ana2),var(--ana));color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;
   box-shadow:0 4px 16px rgba(217,72,15,.25)}
-header h1{flex:1;margin:0;font-size:22px;white-space:nowrap;font-weight:900;letter-spacing:-.3px;line-height:1.15}
-header .alt{font-size:14px;font-weight:700;color:#fff;opacity:.95;display:block;margin-top:3px}
+header h1{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;font-size:22px;white-space:nowrap;font-weight:900;letter-spacing:-.3px;line-height:1.15}
+header .alt{font-size:14px;font-weight:700;color:#fff;opacity:.95;display:block}
+.ustIk{display:flex;gap:8px;justify-self:end}
+.ustDugme{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;display:grid;place-items:center}
+.ustDugme:active{transform:scale(.92)}
+.mub-bar{display:none!important}
+:root{--mub-vurgu:#d9480f;--mub-kart:#fff;--mub-yazi:#1f2328}
+.mub-kart{font-family:'Nunito',system-ui,sans-serif!important}
+.mub-link{font-weight:700}
+.hazirSatir{display:flex;align-items:center;gap:10px;padding:12px 12px;border-radius:14px;background:var(--acik);margin-bottom:8px}
+.hazirSatir .ad{flex:1;min-width:0;font-weight:800;font-size:17px;color:var(--yazi)}
+.hazirSatir .ad small{display:block;font-weight:600;font-size:14px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hazirSatir .ekle{background:var(--ana);color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px}
+.hazirSatir .duz{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--anaKoyu);font-weight:900;font-size:18px}
+#hazirListe{max-height:50vh;overflow:auto;margin-bottom:6px}
+#hazirBos{color:var(--soluk);font-weight:600;margin:4px 2px 14px;line-height:1.45}
 .davet{background:#fff;color:var(--anaKoyu);border-radius:999px;padding:9px 14px 9px 11px;font-weight:800;font-size:15px;
   display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .davet svg{width:21px;height:21px}
@@ -169,7 +184,9 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
 </head>
 <body>
 <header>
-  <h1>Marketten ne lazım?<span class="alt" id="altYazi">Yükleniyor…</span></h1>
+  <h1>Marketten ne lazım?</h1>
+  <div class="ustIk"><button class="ustDugme" id="hazirBtn" aria-label="Hazır listeler"><svg class="ik" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button><button class="ustDugme" id="ayarBtn" aria-label="Ayarlar"><svg class="ik" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <span class="alt" id="altYazi">Yükleniyor…</span>
   <button class="davet" id="davetBtn" aria-label="Listeyi WhatsApp ile gönder"><svg viewBox="0 0 24 24" fill="#1fa855"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="davetYazi">Davet et</span></button>
 </header>
 
@@ -231,6 +248,16 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
   <button class="ileri" id="rehberIleri">Devam</button>
 </div>
 
+<div class="menuPerde" id="hazirPanel" hidden>
+  <div class="menuKutu" role="dialog" aria-label="Hazır listeler">
+    <b>Hazır listeler</b>
+    <div id="hazirListe"></div>
+    <p id="hazirBos">Sık tekrarladığın alışverişleri (ör. Tiramisu, Kahvaltı) bir adla kaydet, sonra tek dokunuşla listeye ekle.</p>
+    <button class="dugme dolu" id="hazirKaydet">Listeyi hazır liste olarak kaydet</button>
+    <button class="dugme vazgec" id="hazirKapat">Kapat</button>
+  </div>
+</div>
+
 <div class="menuPerde" id="kayitMenu" hidden>
   <div class="menuKutu" role="dialog" aria-label="Hazır liste">
     <b id="kayitMenuBas"></b>
@@ -246,6 +273,7 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
 
 <script src="mendebur-uzak.js"></script>
 <script src="mendebur-olcum.js"></script>
+<script src="mendebur-ustbar.js"></script>
 <script src="urunler.js"></script>
 <script type="module" src="app.js"></script>
 </body>

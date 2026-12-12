@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kullanım Koşulları · Ne Lazım?</title><link rel="icon" href="../icon.svg">
+<style>
+body{margin:0;background:#fffaf6;color:#1f2328;font:16px/1.6 'Nunito',system-ui,-apple-system,sans-serif}
+.ust{background:linear-gradient(135deg,#e8590c,#d9480f);color:#fff;padding:14px 18px} .ust a{color:#fff;font-weight:800;text-decoration:none;font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 18px;border-bottom:1px solid #f0e2d6;font-size:14px} nav a{color:#b93c0c;font-weight:700}
+main{max-width:720px;margin:0 auto;padding:18px 18px 40px} h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;margin:22px 0 6px}
+.tarih{color:#4b5563;font-size:14px;margin-bottom:14px} .kisa{background:#fff1e8;border-radius:14px;padding:12px 16px} a{color:#b93c0c}
+table{border-collapse:collapse;width:100%;font-size:15px} td,th{border-bottom:1px solid #f0e2d6;padding:7px 6px;text-align:left;vertical-align:top}
+.dil{display:flex;gap:8px;justify-content:flex-end;padding:8px 18px 0} .dil button{border:2px solid #ffd8c2;background:#fff;border-radius:999px;padding:3px 12px;font-weight:800;color:#b93c0c}
+body.gomulu .ust,body.gomulu nav{display:none} [data-dil]{display:none} body.tr [data-dil=tr],body.en [data-dil=en]{display:block}
+</style></head><body>
+<div class="ust"><a href="https://market-listesi-md.web.app/">🛒 Ne Lazım?</a></div>
+<nav><a href="gizlilik.html">Gizlilik · Privacy</a><a href="kosullar.html">Koşullar · Terms</a><a href="veri-silme.html">Verilerimi sil · Delete data</a><a href="destek.html">Destek · Support</a><a href="hakkinda.html">Hakkında · About</a></nav>
+<div class="dil"><button onclick="dil('tr')">TR</button><button onclick="dil('en')">EN</button></div>
+<main>
+
+<div data-dil="tr"><h1>Kullanım Koşulları</h1><div class="tarih">Ne Lazım? · Mendebur Studios · Son güncelleme: 12 Aralık 2026</div>
+<p>Ne Lazım? ücretsizdir, reklam ve satın alma içermez. Uygulamayı kullanarak bu koşulları kabul etmiş olursun.</p>
+<h2>Kullanım</h2><p>Uygulamayı kişisel alışveriş listen için kullanabilirsin. Davet bağlantısını kime gönderirsen o kişi listeni görebilir ve değiştirebilir; bağlantıyı yalnız güvendiğin kişilerle paylaş.</p>
+<h2>Yapay zekâ ile okuma</h2><p>Ekran görüntüsü ya da mesajdan ürün ayıklama otomatik yapılır ve hata yapabilir. Eklenen ürünleri kontrol etmek senin sorumluluğundadır.</p>
+<h2>Sorumluluk</h2><p>Uygulama "olduğu gibi" sunulur. Kesintisiz ya da hatasız çalışacağını garanti etmeyiz; yasaların izin verdiği ölçüde dolaylı zararlardan sorumlu değiliz.</p>
+<h2>Değişiklikler ve iletişim</h2><p>Koşulları güncelleyebiliriz; güncel hali bu sayfadadır. Sorular: <a href="mailto:info@mendeburgames.com">info@mendeburgames.com</a>.</p></div>
+<div data-dil="en"><h1>Terms of Use</h1><div class="tarih">Ne Lazım? · Mendebur Studios · Last updated: 12 December 2026</div>
+<p>Ne Lazım? is free, with no ads or purchases. By using the app you accept these terms.</p>
+<h2>Use</h2><p>You may use the app for your personal shopping list. Anyone you send the invite link to can view and edit your list; share it only with people you trust.</p>
+<h2>AI reading</h2><p>Extracting items from screenshots or messages is automatic and can make mistakes. Please check the added items.</p>
+<h2>Liability</h2><p>The app is provided "as is". We do not guarantee uninterrupted or error-free operation and, to the extent permitted by law, are not liable for indirect damages.</p>
+<h2>Changes and contact</h2><p>We may update these terms; the current version is on this page. Questions: <a href="mailto:info@mendeburgames.com">info@mendeburgames.com</a>.</p></div></main>
+<script>
+var q=new URLSearchParams(location.search);if(q.get('gomulu')==='1')document.body.classList.add('gomulu');
+function dil(d){document.body.classList.remove('tr','en');document.body.classList.add(d);document.documentElement.lang=d;}
+dil(q.get('dil')||((navigator.language||'tr').toLowerCase().indexOf('tr')===0?'tr':'en'));
+var s=q.get('surum');if(s)document.querySelectorAll('.surum').forEach(function(e){e.textContent=s;});
+</script></body></html>
