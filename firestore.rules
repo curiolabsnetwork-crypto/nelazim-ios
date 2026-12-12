@@ -6,5 +6,17 @@ service cloud.firestore {
       allow get, write: if id.size() >= 16 && id.size() <= 40;
       allow list: if false;
     }
+    // Evlerin ortak tercihleri: yalnız sayaç (her ev bir ürüne bir oy). Okuma serbest; yazma yalnız
+    // listeSayisi ve say alanlarına, listeSayisi en çok 1 artar, tek yazımda en çok 300 ürün değişir.
+    match /ortak/urunler {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(["listeSayisi", "say"])
+        && request.resource.data.get("listeSayisi", 0) <= 1
+        && request.resource.data.get("say", {}).size() <= 300;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(["listeSayisi", "say"])
+        && request.resource.data.get("listeSayisi", 0) >= resource.data.get("listeSayisi", 0)
+        && request.resource.data.get("listeSayisi", 0) <= resource.data.get("listeSayisi", 0) + 1
+        && request.resource.data.get("say", {}).diff(resource.data.get("say", {})).affectedKeys().size() <= 300;
+    }
   }
 }

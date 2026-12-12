@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, setDoc, updateDoc, onSnapshot, FieldPath, deleteField, increment, serverTimestamp
+  doc, getDoc, setDoc, updateDoc, onSnapshot, FieldPath, deleteField, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const app = initializeApp({
@@ -63,7 +63,8 @@ let ilkYukleme = true;
 
 onSnapshot(ref, (s) => {
   const d = s.data() || {};
-  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {} };
+  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {}, ortak: !!d.ortak };
+  if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) ortakIlkSayim();
   ilkYukleme = false;
   $("durum").textContent = s.metadata.fromCache ? "Çevrimdışı: değişiklikler bağlanınca gönderilecek" : "";
   ciz();
@@ -166,6 +167,7 @@ function ekleCoklu(adlar) {
   const args = [];
   const simdi = Date.now();
   const gorulen = new Set();
+  const yeniler = [];
   let n = 0;
   adlar.forEach((ham) => {
     const ad = buyukHarf(ham);
@@ -177,9 +179,10 @@ function ekleCoklu(adlar) {
     if (v) args.push(new FieldPath("items", v[0], "alindi"), false);
     else args.push(new FieldPath("items", rastgele(10)), { ad, alindi: false, t: simdi, at: 0 });
     args.push(new FieldPath("sayac", k), increment(1), new FieldPath("son", k), simdi);
+    yeniler.push(k);
     n++;
   });
-  if (args.length) updateDoc(ref, ...args).catch(hataGoster);
+  if (args.length) { ortakSay(yeniler); updateDoc(ref, ...args).catch(hataGoster); }
   if (n) olc((o) => o.olay("urun_eklendi", { adet: n, kaynak: "coklu" }));
   return n;
 }
@@ -199,6 +202,7 @@ function ekle(ad) {
   }
   const id = rastgele(10);
   const anahtar = tr(ad);
+  ortakSay([anahtar]);
   olc((o) => o.olay("urun_eklendi", { adet: 1, kaynak: "tek" }));
   updateDoc(ref,
     new FieldPath("items", id), { ad, alindi: false, t: Date.now(), at: 0 },
@@ -208,18 +212,81 @@ function ekle(ad) {
   // Arayüzü beklemeden güncelle (yerel önbellek de hemen tetikler)
 }
 
+// --- Ortak tercihler: evlerin ortak eklediği ürünlerden öğrenme ---
+// Her liste (ev) bir ürüne en fazla bir oy verir; yalnız katalogdaki ürünler sayılır (serbest yazı, isim, liste kimliği gitmez).
+// Yeterli ev birikmeden (ortakEsik) ve ürün evlerin yeterli kısmında görülmeden (ortakMinOran, ortakMinEv) devreye girmez.
+// Eşikler uzak ayardan (panel → Ne Lazım?) App Store onayı beklemeden değişir.
+const ortakRef = doc(db, "ortak", "urunler");
+const katalogAnahtar = new Set(tumUrunler.map((u) => tr(u)));
+const yerelGelistirme = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]ortakyaz=1/.test(location.search);
+let ortak = (() => { try { return JSON.parse(localStorage.getItem("ortakVeri") || "null"); } catch (e) { return null; } })();
+function uzak(ad, vars) { try { return window.UzakAyar ? UzakAyar.al(ad, vars) : vars; } catch (e) { return vars; } }
+function ortakAktif() { return !!(ortak && ortak.listeSayisi >= uzak("ortakEsik", 30)); }
+function ortakOran(k) {
+  if (!ortak || !ortak.say || !ortak.listeSayisi) return 0;
+  const n = ortak.say[k] || 0;
+  const oran = n / ortak.listeSayisi;
+  return n >= uzak("ortakMinEv", 5) && oran >= uzak("ortakMinOran", 0.1) ? oran : 0;
+}
+function ortakEnCok(adet) {
+  return Object.keys(ortak.say || {}).filter((k) => katalogAnahtar.has(k) && ortakOran(k) > 0)
+    .sort((a, b) => ortak.say[b] - ortak.say[a]).slice(0, adet)
+    .map((k) => tumUrunler.find((u) => tr(u) === k));
+}
+function ortakYaz(anahtarlar, yeniEv) {
+  const say = {};
+  anahtarlar.forEach((k) => { if (katalogAnahtar.has(k)) say[k] = increment(1); });
+  if (!Object.keys(say).length && !yeniEv) return;
+  if (yerelGelistirme) return; // testler gerçek sayıma karışmasın
+  const v = { say };
+  if (yeniEv) v.listeSayisi = increment(1);
+  setDoc(ortakRef, v, { merge: true }).catch(() => {});
+}
+// Bu ev henüz sayılmadıysa geçmişindeki ürünlerle birlikte bir kez sayılır
+function ortakIlkSayim() {
+  if (veri.ortak || !Object.keys(veri.sayac).length) return;
+  veri.ortak = true;
+  ortakYaz(Object.keys(veri.sayac), true);
+  updateDoc(ref, "ortak", true).catch(() => {});
+}
+// Eklenen ürün bu evde daha önce hiç eklenmemişse bir oy
+function ortakSay(anahtarlar) {
+  if (!veri.ortak) {
+    veri.ortak = true;
+    ortakYaz([...new Set([...Object.keys(veri.sayac), ...anahtarlar])], true);
+    updateDoc(ref, "ortak", true).catch(() => {});
+    return;
+  }
+  ortakYaz(anahtarlar.filter((k) => !(veri.sayac[k] > 0)), false);
+}
+// Ortak sayım günde bir okunur, cihazda saklanır
+(async () => {
+  try {
+    if (ortak && Date.now() - (ortak.alindi || 0) < 864e5) return;
+    const s = await getDoc(ortakRef);
+    if (!s.exists()) return;
+    const d = s.data();
+    ortak = { listeSayisi: d.listeSayisi || 0, say: d.say || {}, alindi: Date.now() };
+    localStorage.setItem("ortakVeri", JSON.stringify(ortak));
+    ciz(); if ($("panel").classList.contains("acik")) panelCiz();
+  } catch (e) { /* çevrimdışı: sabit sıra */ }
+})();
+
 // Kişiselleşme: ne kadar sık ve ne kadar yakın zamanda eklendiyse o kadar önde
 function puan(ad) {
   const k = tr(ad);
   const n = veri.sayac[k] || 0;
   const gun = veri.son[k] ? (Date.now() - veri.son[k]) / 864e5 : 999;
   const tazelik = Math.pow(0.5, gun / 30); // 30 günde yarıya iner
+  // Geçmişi az olan evde başlangıç sırası: yeterince ev biriktiyse ortak tercih, yoksa sabit liste
   const b = BASLANGIC.indexOf(ad);
-  const baslangic = b >= 0 ? (BASLANGIC.length - b) / BASLANGIC.length * 0.9 : 0;
+  const statik = b >= 0 ? (BASLANGIC.length - b) / BASLANGIC.length * 0.9 : 0;
+  const o = ortakAktif() ? ortakOran(k) : 0; // ortak favoriler sabit listenin önüne geçer, kalan yeri sabit liste doldurur
+  const baslangic = ortakAktif() ? statik * 0.5 + (o > 0 ? 1 + o : 0) : statik;
   return n * (0.4 + 0.6 * tazelik) + baslangic;
 }
 function sikAlinanlar() {
-  const adaylar = new Set([...BASLANGIC]);
+  const adaylar = new Set([...(ortakAktif() ? ortakEnCok(30) : []), ...BASLANGIC]);
   Object.keys(veri.sayac).forEach((k) => {
     const gercek = tumUrunler.find((u) => tr(u) === k) || (k.charAt(0).toLocaleUpperCase("tr") + k.slice(1));
     adaylar.add(gercek);
@@ -589,4 +656,4 @@ $("nasilBtn").addEventListener("click", rehberAc);
 $("kisayolNot").hidden = !yerliMi;
 if (!localStorage.getItem("rehberGoruldu") && !yeniKatildi) rehberAc();
 
-window.__test = { rehberAc, mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
+window.__test = { ortakAktif, ortakEnCok, ortakOran, ortakAyarla: (o) => { ortak = o; }, rehberAc, mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
