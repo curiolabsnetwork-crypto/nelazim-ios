@@ -93,6 +93,7 @@ function ciz() {
   $("sepetBas").hidden = sepet.length === 0;
   $("temizleBtn").hidden = sepet.length === 0;
   $("hepsiniSilBtn").hidden = lazim.length + sepet.length === 0;
+  $("davetYazi").textContent = lazim.length ? "Gönder" : "Davet et";
   $("altYazi").textContent = ilkYukleme ? "Yükleniyor…"
     : lazim.length ? `${lazim.length} ürün lazım` + (sepet.length ? ` · ${sepet.length} sepette` : "")
     : sepet.length ? "Hepsi alındı 🎉" : "Liste boş";
@@ -426,7 +427,8 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.6";
+const SURUM = "1.0.7";
+const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
 olc((o) => {
@@ -440,8 +442,16 @@ $("davetBtn").addEventListener("click", () => {
   // Metin panelden (mendeburstudios.com/control → Ne Lazım? → paylasMetni) App Store onayı beklemeden değişir; {link} yer tutucu
   let sablon = window.UzakAyar ? UzakAyar.al("paylasMetni", PAYLAS_VARSAYILAN) : PAYLAS_VARSAYILAN;
   if (typeof sablon !== "string" || !sablon.trim()) sablon = PAYLAS_VARSAYILAN;
-  const metin = sablon.includes("{link}") ? sablon.replace("{link}", link) : sablon + "\n" + link;
-  olc((o) => { o.olay("liste_paylasildi", { kanal: "whatsapp" }); o.paylas("whatsapp", "acildi"); o.gonder(); });
+  let metin = sablon.includes("{link}") ? sablon.replace("{link}", link) : sablon + "\n" + link;
+  // Listede ürün varsa: WhatsApp'ta okunabilir ☐ listesi + uygulamada açan bağlantı (şablon panelden: listeMetni)
+  const lazim = Object.values(veri.items).filter((v) => !v.alindi).sort((a, b) => (a.t || 0) - (b.t || 0)).map((v) => v.ad);
+  if (lazim.length) {
+    let ls = uzak("listeMetni", LISTE_VARSAYILAN);
+    if (typeof ls !== "string" || !ls.includes("{liste}")) ls = LISTE_VARSAYILAN;
+    metin = ls.replace("{adet}", String(lazim.length)).replace("{liste}", lazim.map((a) => "☐ " + a).join("\n"));
+    metin = metin.includes("{link}") ? metin.replace("{link}", link) : metin + "\n" + link;
+  }
+  olc((o) => { o.olay("liste_paylasildi", { kanal: "whatsapp", icerik: lazim.length ? "liste" : "davet" }); o.paylas("whatsapp", "acildi"); o.gonder(); });
   location.href = "https://wa.me/?text=" + encodeURIComponent(metin);
 });
 

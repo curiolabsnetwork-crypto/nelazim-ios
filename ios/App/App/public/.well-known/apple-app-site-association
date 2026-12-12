@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["F5XQNUNHRF.com.mendeburstudios.nelazim"],
+        "appID": "F5XQNUNHRF.com.mendeburstudios.nelazim",
+        "components": [{ "/": "/*", "?": { "l": "?*" }, "comment": "Liste bağlantısı (?l=...) uygulamada açılır" }],
+        "paths": ["*"]
+      }
+    ]
+  }
+}
