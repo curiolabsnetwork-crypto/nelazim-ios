@@ -30,6 +30,9 @@ const rastgele = (n) => {
 
 // --- Hangi liste? Davet linki (?l=...) varsa ona katıl, yoksa kendi listeni kullan ---
 const url = new URL(location.href);
+// Mendebur ortak ölçüm (C:\\Dev\\_ortak\\olcum, kod nelazim). Ürün adı ve liste kimliği GİTMEZ; yalnız sayılar.
+const OLC = { ol: window.MendeburOlcum || null, yeniListe: false };
+function olc(f) { try { if (OLC.ol) f(OLC.ol); } catch (e) { /* ölçüm uygulamayı bozmaz */ } }
 let listeId = url.searchParams.get("l");
 let yeniKatildi = false;
 if (listeId && /^[a-z0-9]{16,40}$/.test(listeId)) {
@@ -38,7 +41,7 @@ if (listeId && /^[a-z0-9]{16,40}$/.test(listeId)) {
   history.replaceState(null, "", location.pathname);
 } else {
   listeId = localStorage.getItem("listeId");
-  if (!listeId) { listeId = rastgele(20); localStorage.setItem("listeId", listeId); }
+  if (!listeId) { listeId = rastgele(20); localStorage.setItem("listeId", listeId); OLC.yeniListe = true; }
 }
 if (url.searchParams.has("text") || url.searchParams.has("title")) history.replaceState(null, "", location.pathname);
 const ref = doc(db, "listeler", listeId);
@@ -114,6 +117,13 @@ function satir(x) {
     el.classList.toggle("alindi");
     if (navigator.vibrate) navigator.vibrate(12);
     const yeni = !x.alindi;
+    olc((o) => {
+      if (!yeni) return;
+      const hepsi = Object.values(veri.items || {});
+      const kalan = hepsi.filter((v) => !v.alindi && v !== x).length;
+      o.olay("urun_alindi", { kalan });
+      if (!kalan && hepsi.length) o.olay("liste_tamamlandi", { urun: hepsi.length });
+    });
     setTimeout(() => updateDoc(ref, new FieldPath("items", x.id, "alindi"), yeni, new FieldPath("items", x.id, "at"), Date.now()).catch(hataGoster), 260);
   });
   el.querySelector(".sil").addEventListener("click", () => {
@@ -170,6 +180,7 @@ function ekleCoklu(adlar) {
     n++;
   });
   if (args.length) updateDoc(ref, ...args).catch(hataGoster);
+  if (n) olc((o) => o.olay("urun_eklendi", { adet: n, kaynak: "coklu" }));
   return n;
 }
 function listedeVar(ad) {
@@ -188,6 +199,7 @@ function ekle(ad) {
   }
   const id = rastgele(10);
   const anahtar = tr(ad);
+  olc((o) => o.olay("urun_eklendi", { adet: 1, kaynak: "tek" }));
   updateDoc(ref,
     new FieldPath("items", id), { ad, alindi: false, t: Date.now(), at: 0 },
     new FieldPath("sayac", anahtar), increment(1),
@@ -350,12 +362,19 @@ $("ara").addEventListener("keydown", (e) => {
 const SURUM = "1.0.5";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
+olc((o) => {
+  o.baslat({ oyun: "nelazim", surum: SURUM });
+  o.ekran("liste");
+  if (OLC.yeniListe) o.olay("liste_olusturuldu", {});
+  if (yeniKatildi) o.olay("liste_katildi", {});
+});
 $("davetBtn").addEventListener("click", () => {
   const link = `${location.protocol.startsWith("http") ? location.origin + location.pathname : "https://market-listesi-md.web.app/"}?l=${listeId}`;
   // Metin panelden (mendeburstudios.com/control → Ne Lazım? → paylasMetni) App Store onayı beklemeden değişir; {link} yer tutucu
   let sablon = window.UzakAyar ? UzakAyar.al("paylasMetni", PAYLAS_VARSAYILAN) : PAYLAS_VARSAYILAN;
   if (typeof sablon !== "string" || !sablon.trim()) sablon = PAYLAS_VARSAYILAN;
   const metin = sablon.includes("{link}") ? sablon.replace("{link}", link) : sablon + "\n" + link;
+  olc((o) => { o.olay("liste_paylasildi", { kanal: "whatsapp" }); o.paylas("whatsapp", "acildi"); o.gonder(); });
   location.href = "https://wa.me/?text=" + encodeURIComponent(metin);
 });
 
@@ -562,7 +581,7 @@ function rehberCiz() {
   $("rehberIleri").textContent = rehberAdim === REHBER.length - 1 ? "Başla" : "Devam";
 }
 function rehberAc() { rehberAdim = 0; rehberCiz(); $("rehber").hidden = false; }
-function rehberKapat() { $("rehber").hidden = true; localStorage.setItem("rehberGoruldu", "1"); }
+function rehberKapat() { if (!localStorage.getItem("rehberGoruldu")) olc((o) => o.ftueBitti()); $("rehber").hidden = true; localStorage.setItem("rehberGoruldu", "1"); }
 $("rehberIleri").addEventListener("click", () => { if (rehberAdim < REHBER.length - 1) { rehberAdim++; rehberCiz(); } else rehberKapat(); });
 $("rehberAtla").addEventListener("click", rehberKapat);
 $("yardimBtn").addEventListener("click", rehberAc);
