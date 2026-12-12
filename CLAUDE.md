@@ -1,0 +1,16 @@
+# Ne Lazım? — Claude notları
+
+## SONRAKİ MAĞAZA SÜRÜMÜ ŞARTI (Dündar, 12 Ara 2026)
+
+> Dündar: "Sırf ölçüm için mağazada ayrı sürüme gerek yok. Ama başka sebeple eklenecek ilk sürüme bu ölçüm detaylı girsin."
+
+- **Kural:** Ölçüm için ayrı sürüm çıkılmaz. Başka sebeple hazırlanan İLK iOS/Android sürümüne Mendebur ortak ölçüm entegrasyonu (oyun kodu `nelazim`) eksiksiz girer.
+- **Nerede:** Repo `C:\Dev\MarketListesi` (nelazim-ios), dal `claude/olcum-entegrasyon`, commit ceac5c6 (`www/app.js`, `www/index.html`, `www/sw.js`, `www/mendebur-olcum.js` ve `ios/App/App/public` kopyaları).
+- **Birleştirme:** Sürüm dalına `git merge claude/olcum-entegrasyon`, sonra `npx cap copy ios`.
+- **Gönderimden önce kontrol listesi:**
+  - [ ] Kit yükleniyor ve açılışta `MendeburOlcum` başlatılıyor (`baslat` / `Kur`).
+  - [ ] Oyun kodu doğru: `nelazim`; sürüm alanı yeni sürüm numarası.
+  - [ ] Zorunlu olaylar gidiyor: oturum_basla, ekran, bolum_basla, bolum_bitti, ftue_bitti, ayar (+ urun_eklendi, urun_alindi, liste_olusturuldu/katildi/paylasildi/tamamlandi; ürün adı ve liste kimliği GİTMEZ). Kontrol: `?olcumtest=1` ya da test panelindeki test cihazı açıkken `olcumYaz` isteğini yakala (Playwright ya da cihaz ağ günlüğü).
+  - [ ] Mevcut kendi ölçüm/CRM akışı bozulmadı.
+- **Yayından sonra:** mendeburgames.com/pano/nelazim/ panosunda ilk gerçek verinin (açan > 0) görüldüğünü doğrula ve Dündar'a raporla.
+- Ayrıntı: `C:\Dev\_ortak\zorunlu-moduller\gorevler\nelazim.md`, `C:\Dev\_ortak\olcum\README.md`.
