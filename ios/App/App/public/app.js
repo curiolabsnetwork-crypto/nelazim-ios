@@ -535,7 +535,7 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.9";
+const SURUM = "1.0.10";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
@@ -749,6 +749,12 @@ function kucult(dosya, enBuyuk = 1600) {
 async function gorselOku(dosyalar) {
   dosyalar = [...dosyalar].filter((f) => f.type.startsWith("image/")).slice(0, 4);
   if (!dosyalar.length) return;
+  // App Store 5.1.2(i): görsel üçüncü taraf yapay zekâya gitmeden önce açık izin (bir kez sorulur, reddedilirse her seferinde yeniden)
+  if (localStorage.getItem("yzIzin") !== "1") {
+    const ok = window.confirm("Seçtiğin görsel, içindeki ürünleri ayıklamak için sunucumuza ve oradan yapay zekâ hizmeti Anthropic'e (Claude) gönderilir. Görsel saklanmaz; yalnız bulunan ürün adları listene eklenir. İzin veriyor musun?");
+    if (!ok) { bildir("Görsel gönderilmedi. Mesajı kopyalayıp yapıştırabilirsin."); return; }
+    localStorage.setItem("yzIzin", "1");
+  }
   const btn = $("fotoBtn");
   const btnYazi = btn.querySelector("span");
   btn.disabled = true; btnYazi.textContent = "Okunuyor…";
