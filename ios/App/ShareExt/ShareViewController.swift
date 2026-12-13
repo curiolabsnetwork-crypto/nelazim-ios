@@ -132,6 +132,15 @@ final class ShareViewController: UIViewController {
             goster(hata: "Paylaşılan şeyde görsel ya da yazı bulamadım.")
             return
         }
+        // App Store 5.1.2(i): içerik üçüncü taraf yapay zekâya gitmeden önce açık izin
+        if !UserDefaults.standard.bool(forKey: "yzIzin") {
+            let izin = await yapayZekaIzniSor()
+            if !izin {
+                goster(hata: "Gönderilmedi. İzin vermeden de uygulamada listeyi elle yazabilirsiniz.")
+                return
+            }
+            UserDefaults.standard.set(true, forKey: "yzIzin")
+        }
         do {
             let urunler = try await oku(gorseller: gorseller, metin: metin)
             if urunler.isEmpty {
@@ -142,6 +151,19 @@ final class ShareViewController: UIViewController {
             await MainActor.run { self.basari(eklenen: eklenen, toplam: urunler.count) }
         } catch {
             goster(hata: "Eklenemedi: internet bağlantısını kontrol edip tekrar paylaşın.")
+        }
+    }
+
+    @MainActor
+    private func yapayZekaIzniSor() async -> Bool {
+        await withCheckedContinuation { devam in
+            let uyari = UIAlertController(
+                title: "Yapay zekâ ile okuma",
+                message: "Paylaştığın görsel ya da yazı, içindeki ürünleri ayıklamak için sunucumuza ve oradan yapay zekâ hizmeti Anthropic'e (Claude) gönderilir. İçerik saklanmaz; yalnız bulunan ürün adları listene eklenir. İzin veriyor musun?",
+                preferredStyle: .alert)
+            uyari.addAction(UIAlertAction(title: "Vazgeç", style: .cancel) { _ in devam.resume(returning: false) })
+            uyari.addAction(UIAlertAction(title: "İzin ver", style: .default) { _ in devam.resume(returning: true) })
+            self.present(uyari, animated: true)
         }
     }
 
