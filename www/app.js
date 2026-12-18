@@ -865,6 +865,7 @@ $("rehberAtla").addEventListener("click", rehberKapat);
 $("yardimBtn").addEventListener("click", () => { rehberTek = false; rehberAc(); });
 $("nasilBtn").addEventListener("click", () => { rehberTek = false; rehberAc(); });
 $("kisayolNot").hidden = !yerliMi;
+$("kYok").hidden = !(yerliMi && window.Capacitor.getPlatform() === "ios"); // "öne al" rehberi iOS paylaş sayfasına özel
 $("kIzle").addEventListener("click", () => { rehberTek = true; rehberAc("aktar"); });
 $("kYok").addEventListener("click", () => { rehberTek = true; rehberAc("favori"); });
 if (!localStorage.getItem("rehberGoruldu") && !yeniKatildi) rehberAc();
