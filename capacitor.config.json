@@ -3,5 +3,18 @@
   "appName": "Ne Lazım?",
   "webDir": "www",
   "backgroundColor": "#fff8ef",
-  "ios": { "backgroundColor": "#fff8ef", "contentInset": "never", "scheme": "NeLazim" }
+  "ios": {
+    "backgroundColor": "#fff8ef",
+    "contentInset": "never",
+    "scheme": "NeLazim"
+  },
+  "plugins": {
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
 }

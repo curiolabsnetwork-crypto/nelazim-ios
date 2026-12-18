@@ -125,7 +125,7 @@ function satir(x) {
       const hepsi = Object.values(veri.items || {});
       const kalan = hepsi.filter((v) => !v.alindi && v !== x).length;
       o.olay("urun_alindi", { kalan });
-      if (!kalan && hepsi.length) o.olay("liste_tamamlandi", { urun: hepsi.length });
+      if (!kalan && hepsi.length) { o.olay("liste_tamamlandi", { urun: hepsi.length }); if (basariAni() !== "push_izin") puanAni(); }
     });
     setTimeout(() => updateDoc(ref, new FieldPath("items", x.id, "alindi"), yeni, new FieldPath("items", x.id, "at"), Date.now()).catch(hataGoster), 260);
   });
@@ -284,6 +284,7 @@ function ekleCoklu(adlar, geri) {
   });
   if (args.length) { ortakSay(yeniler); updateDoc(ref, ...args).catch(hataGoster); }
   if (n) olc((o) => o.olay("urun_eklendi", { adet: n, kaynak: "coklu" }));
+  setTimeout(besUrunAni, 800);
   return n;
 }
 function listedeVar(ad) {
@@ -304,6 +305,7 @@ function ekle(ad) {
   const anahtar = tr(ad);
   ortakSay([anahtar]);
   olc((o) => o.olay("urun_eklendi", { adet: 1, kaynak: "tek" }));
+  setTimeout(besUrunAni, 800);
   updateDoc(ref,
     new FieldPath("items", id), { ad, alindi: false, t: Date.now(), at: 0 },
     new FieldPath("sayac", anahtar), increment(1),
@@ -538,7 +540,40 @@ $("ara").addEventListener("keydown", (e) => {
 const SURUM = "1.0.10";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
-try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
+// Push (18 Ara 2026, puan/push standardı 2.0): CRM kiti token'ı yazar; izin açılışta değil, ilk "işe yaradı" anından sonra yumuşak kartla.
+const YERLI = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+try { if (YERLI && window.MendeburCRM) MendeburCRM.baslat({ oyun: "nelazim", surum: SURUM }); } catch (e) {}
+try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM,
+  pushIzinIste: () => (window.MendeburCRM ? MendeburCRM.izinIste() : "yok"),
+  pushIzinDurum: () => (window.MendeburCRM ? MendeburCRM.izinDurum() : "yok"),
+  pushKart: {
+    tr: { baslik: "Hatırlatalım mı?", govde: "Ara sıra, market günü yaklaşınca listene göz atman için kısa bir hatırlatma gönderelim. Gece asla.", evet: "Evet, hatırlat", hayir: "Şimdi değil" },
+    en: { baslik: "Want a reminder?", govde: "We'll send an occasional short reminder to check your list before shopping. Never at night.", evet: "Yes, remind me", hayir: "Not now" } } }); } catch (e) { /* ayar gelmezse varsayılanlar */ }
+// "İşe yaradı" anı: liste tamamlandı ya da listede ilk kez 5 ürün oldu. Önce izin kartı (panel: push.izinAni/izinEsik); kart çıktıysa bu oturumda puan yok.
+function basariAni() {
+  try { if (!YERLI || !window.UzakAyar) return ""; return UzakAyar.an("bolum_bitti", {}) || ""; } catch (e) { return ""; }
+}
+function besUrunAni() {
+  try {
+    if (localStorage.getItem("nl_bes_urun")) return;
+    if (Object.keys(veri.items || {}).length < 5) return;
+    localStorage.setItem("nl_bes_urun", "1");
+    setTimeout(basariAni, 1500);
+  } catch (e) {}
+}
+// Mağaza puanı (Puan ve push izni standardı 2.0, 18 Ara 2026): ortak puanlama.js, kurallar panelden (Ne Lazım? > puan).
+// Olumlu an = liste tamamlandı ("Hepsi alındı 🎉"). Ön soru yok; sistem penceresi. Ayarlar > "Puan ver" mağaza sayfasını açar.
+try { if (window.Puanlama) Puanlama.kur({ oyun: "nelazim", iosId: "6843019582", olay: (a, p) => olc((o) => o.olay(a, p)) }); } catch (e) {}
+function puanAni() {
+  setTimeout(() => {
+    try {
+      if (document.hidden || !window.Puanlama) return;
+      if (window.UzakAyar && UzakAyar.kapaliMi("puan")) return;
+      if (!$("ayarPanel").hidden || !$("belgeEkran").hidden) return;
+      Puanlama.olumluAn();
+    } catch (e) {}
+  }, 1800);
+}
 // Ayarlar (standart satırlar; ses yok). Belgeler uygulamanın içinden okunur, her zaman "‹ Geri" ile dönülür.
 $("ayarSurum").textContent = `Sürüm ${SURUM} · Mendebur Studios`;
 $("ayarBtn").addEventListener("click", () => { $("ayarPanel").hidden = false; olc((o) => o.olay("ekran", { ad: "ayarlar" })); });
@@ -547,6 +582,7 @@ $("ayarPanel").addEventListener("click", (e) => {
   if (e.target.id === "ayarPanel") { $("ayarPanel").hidden = true; return; }
   const b = e.target.closest(".ayarSatir"); if (!b) return;
   $("ayarPanel").hidden = true;
+  if (b.dataset.a === "puan") { try { if (window.Puanlama) Puanlama.magazaAc(); } catch (e) {} return; }
   if (b.dataset.a === "rehber") { rehberTek = false; rehberAc(); } else belgeAc(b.dataset.a, b.textContent.trim());
 });
 const belgeGecmis = [];
