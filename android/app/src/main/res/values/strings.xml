@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ne Lazım?</string>
+    <string name="title_activity_main">Ne Lazım?</string>
+    <string name="package_name">com.mendeburstudios.nelazim</string>
+    <string name="custom_url_scheme">com.mendeburstudios.nelazim</string>
+    <string name="paylas_etiket">Ne Lazım?</string>
+</resources>

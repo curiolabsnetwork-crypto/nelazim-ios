@@ -776,6 +776,7 @@ async function gorselOku(dosyalar) {
 $("fotoBtn").addEventListener("click", () => $("fotoSec").click());
 $("fotoSec").addEventListener("change", (e) => { gorselOku(e.target.files); e.target.value = ""; });
 window.gorselOku = gorselOku; // yerel uygulamanın paylaş eklentisi buradan çağırır
+window.aktarAc = aktarAc; // Android Paylaş menüsünden gelen yazı için
 
 $("aktarEkle").addEventListener("click", () => {
   const n = ekleCoklu(aktarSecim.filter((x) => x.sec).map((x) => x.ad));
@@ -799,7 +800,7 @@ const UYG = (ad, renk, ic) => `<div class="uyg"><i style="background:${renk}">${
 const UYG_NL = (ek) => `<div class="uyg nl ${ek || ""}"><i>${SEPET_IK}</i>Ne Lazım?</div>`;
 const SAHNE = {
   aktar: { b: "WhatsApp listesini aktar", p: yerliMi ? "Ekran görüntüsü al, Paylaş, Ne Lazım?" : "Ekran görüntüsü al, Fotoğraf / mesaj'dan seç.",
-    yardim: yerliMi ? "Paylaş'ta Ne Lazım? yok mu?" : "",
+    yardim: yerliMi && window.Capacitor.getPlatform() === "ios" ? "Paylaş'ta Ne Lazım? yok mu?" : "",
     html: `<div class="telKap"><div class="tel"><div class="ekr s1">${WA}<div class="flas"></div><div class="kucuk"></div>
       <div class="duzen"><div class="resim"></div><div class="pay">${PAY_IK}</div></div>
       ${SAYFA(UYG("AirDrop", "#1d8cf8", "◎") + UYG_NL() + UYG("Notlar", "#f5c518") + UYG("Mail", "#2f7cf6", "✉"))}

@@ -1,0 +1,57 @@
+name: Android AAB
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/android]
+    paths: [android/**, www/**, .github/workflows/android.yml, package.json, capacitor.config.json]
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: AAB (imzasız; yükleme anahtarıyla Dündar'ın bilgisayarında imzalanır) + test APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon clean bundleRelease assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nelazim-release
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/debug/*.apk
+  emulator-testi:
+    needs: derle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: nelazim-release, path: cikti }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emülatörde aç, ekran görüntüsü al
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            mkdir -p ekran
+            adb install -r $(ls cikti/apk/debug/*.apk | head -1)
+            adb shell am start -n com.mendeburstudios.nelazim/.MainActivity ; sleep 20 ; adb exec-out screencap -p > ekran/1-acilis.png
+            adb shell input keyevent 4 ; sleep 3 ; adb exec-out screencap -p > ekran/2-geri.png
+            adb shell am start -n com.mendeburstudios.nelazim/.MainActivity ; sleep 6 ; adb exec-out screencap -p > ekran/3-tekrar.png
+            adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Sut Ekmek Domates Yumurta' -n com.mendeburstudios.nelazim/.MainActivity" ; sleep 8 ; adb exec-out screencap -p > ekran/4-paylas-yazi.png
+            adb logcat -d | grep -iE "nelazim|Capacitor|chromium|AndroidRuntime" | tail -300 > ekran/logcat.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekran, path: ekran }
