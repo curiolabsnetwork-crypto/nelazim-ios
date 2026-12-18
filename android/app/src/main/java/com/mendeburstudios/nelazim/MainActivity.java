@@ -11,6 +11,7 @@ import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -54,7 +55,7 @@ public class MainActivity extends BridgeActivity {
                 if (t == null) return;
                 Matcher m = LISTE.matcher(t);
                 if (m.find()) { js("location.replace('/?l=" + m.group(1) + "')", 0); return; }
-                js("window.aktarAc && window.aktarAc(" + JSONArray.wrap(t) + ")", 0);
+                js("window.aktarAc && window.aktarAc(" + JSONObject.quote(t) + ")", 0);
                 return;
             }
             ArrayList<Uri> uriler = new ArrayList<>();
