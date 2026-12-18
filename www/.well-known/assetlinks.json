@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mendeburstudios.nelazim",
+      "sha256_cert_fingerprints": [
+        "8A:20:13:EE:A2:38:A4:29:12:50:9C:62:4C:A2:FE:1F:73:1C:F2:C8:37:16:AB:15:AB:A2:1B:F8:9F:41:64:A9",
+        "35:F8:BC:26:F7:29:0B:E6:6A:80:65:FC:E7:8C:90:FA:DE:3B:44:31:F3:CD:22:0C:0B:18:4B:FE:7B:81:63:26"
+      ]
+    }
+  }
+]
