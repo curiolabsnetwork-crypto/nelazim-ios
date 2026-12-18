@@ -4,6 +4,8 @@ on:
   push:
     branches: [claude/android]
     paths: [android/**, www/**, .github/workflows/android.yml, package.json, capacitor.config.json]
+permissions:
+  contents: write
 jobs:
   derle:
     runs-on: ubuntu-latest
@@ -20,6 +22,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon clean bundleRelease assembleDebug
+      - name: Çıktıları sürüm (release) olarak yayınla (indirme için)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "android-${{ github.run_number }}" --prerelease --target "${{ github.sha }}" \
+            --title "Android derleme ${{ github.run_number }}" --notes "İmzasız AAB + debug APK" \
+            android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: nelazim-release
@@ -52,6 +60,9 @@ jobs:
             adb shell am start -n com.mendeburstudios.nelazim/.MainActivity ; sleep 6 ; adb exec-out screencap -p > ekran/3-tekrar.png
             adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Sut Ekmek Domates Yumurta' -n com.mendeburstudios.nelazim/.MainActivity" ; sleep 8 ; adb exec-out screencap -p > ekran/4-paylas-yazi.png
             adb logcat -d | grep -iE "nelazim|Capacitor|chromium|AndroidRuntime" | tail -300 > ekran/logcat.txt || true
-      - uses: actions/upload-artifact@v4
+      - name: Ekran görüntülerini sürüme ekle
         if: always()
-        with: { name: ekran, path: ekran }
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd ekran && tar czf ../ekran.tgz . && cd ..
+          gh release upload "android-${{ github.run_number }}" ekran.tgz -R "${{ github.repository }}" --clobber
