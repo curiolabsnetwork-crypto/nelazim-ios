@@ -88,8 +88,8 @@ main{padding:10px 14px}
 .tik svg{width:18px;height:18px;opacity:0;transition:.2s}
 .urun.alindi .tik svg{opacity:1}
 .sil{width:40px;height:40px;border-radius:12px;background:transparent;color:#9ca3af;font-size:24px;font-weight:700;flex:none}
-.bos{text-align:center;color:var(--soluk);font-weight:700;font-size:17px;line-height:1.5;padding:48px 24px 20px}
-.bos .resim{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:var(--acik);display:grid;place-items:center;color:var(--ana)}
+.bos{text-align:center;color:var(--soluk);font-weight:700;font-size:17px;line-height:1.5;padding:26px 16px 20px}
+.bos .resim{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;background:var(--acik);display:grid;place-items:center;color:var(--ana)}
 .bos .resim svg{width:50px;height:50px;stroke-width:1.9}
 .bos b{display:block;color:var(--yazi);font-size:22px;font-weight:800;margin-bottom:6px}
 .nasil{margin-top:18px;background:transparent;color:var(--ana);font-weight:800;font-size:16px;text-decoration:underline;text-underline-offset:3px}
@@ -139,10 +139,10 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
 .panel.ust{z-index:12}
 .panelBas{padding:14px 14px 10px;display:flex;gap:8px;align-items:center}
 .panelBas .baslik{flex:1;font-size:21px;font-weight:800;padding-left:4px}
-.ara{flex:1;font-family:inherit;font-size:19px;font-weight:700;padding:14px 16px;border-radius:14px;border:2px solid var(--cizgi);background:#fff;color:var(--yazi);outline:none}
+.ara{flex:1;min-width:0;font-family:inherit;font-size:19px;font-weight:700;padding:14px 16px;border-radius:14px;border:2px solid var(--cizgi);background:#fff;color:var(--yazi);outline:none}
 .ara::placeholder{color:#8b8f97;font-weight:600}
 .ara:focus{border-color:var(--ana)}
-.tamam{background:var(--ana);color:#fff;font-weight:800;font-size:17px;padding:14px 16px;border-radius:14px}
+.tamam{flex:none;background:var(--ana);color:#fff;font-weight:800;font-size:17px;padding:14px 16px;border-radius:14px}
 .panelIc{flex:1;overflow-y:auto;padding:0 14px calc(30px + env(safe-area-inset-bottom))}
 .cipler{display:flex;flex-wrap:wrap;gap:8px}
 .cip{background:#fff;border:2px solid var(--cizgi);border-radius:999px;padding:10px 15px;font-size:17px;font-weight:800;color:var(--yazi);
@@ -177,6 +177,28 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
 .dugme.sil{color:#b42318;border-color:#f6d3cf}
 .dugme.vazgec{background:transparent;color:var(--soluk);margin-bottom:0}
 
+/* Boş liste: üç başlangıç yolu */
+.basla{display:flex;flex-direction:column;gap:10px;margin:18px auto 0;max-width:380px}
+.basla button{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid var(--acik2);border-radius:16px;padding:12px 16px;
+  color:var(--yazi);font-size:18px;font-weight:800;line-height:1.2;box-shadow:var(--golge)}
+.basla button:active{transform:scale(.98)}
+.basla button svg{width:28px;height:28px;color:var(--ana)}
+.basla small{display:block;font-size:14.5px;font-weight:600;color:var(--soluk);margin-top:2px}
+.basla button:first-child{background:var(--ana);border-color:var(--ana);color:#fff;box-shadow:0 6px 16px rgba(217,72,15,.28)}
+.basla button:first-child svg,.basla button:first-child small{color:#fff}
+.bos .nasil{display:block;margin:14px auto 0}
+body.bosListe .altBar{display:none}
+.serit{display:flex;align-items:center;gap:10px;background:var(--acik);border:1.5px solid var(--acik2);border-radius:16px;padding:11px 6px 11px 14px;margin:6px 0 4px;font-size:15px;font-weight:600;line-height:1.35}
+.serit span{flex:1;min-width:0}
+.serit b{display:block;font-weight:800}
+.serit a,.serit .git{flex:none;background:var(--ana);color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;text-decoration:none}
+.serit button:last-child{flex:none;background:transparent;color:var(--soluk);font-size:22px;width:34px;height:40px}
+.okunuyor{position:fixed;inset:0;z-index:28;background:rgba(31,20,12,.45);display:grid;place-items:center}
+.okunuyor div{background:#fff;border-radius:22px;padding:24px 34px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.okunuyor b{display:block;font-size:20px;font-weight:800;margin-top:10px}
+.okunuyor small{font-size:15px;font-weight:600;color:var(--soluk)}
+.okunuyor .donen{width:34px;height:34px;border-width:4px;margin:0}
+
 /* Rehber */
 .rehber{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;
   padding:calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom))}
@@ -207,12 +229,20 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
 </header>
 
 <main>
+  <div class="serit" id="magazaSerit" hidden><span><b>Ne Lazım? uygulaması ücretsiz</b>İndir, sonra mesajdaki bağlantıya yeniden dokun; aynı liste uygulamada açılır.</span><a id="magazaBag" target="_blank" rel="noopener">İndir</a><button id="magazaKapat" aria-label="Kapat">×</button></div>
+  <div class="serit" id="ipucuSerit" hidden><span id="ipucuYazi"></span><button class="git" id="ipucuGit"></button><button id="ipucuKapat" aria-label="Kapat">×</button></div>
   <div id="lazimBas" class="bolum">Lazım olanlar</div>
   <div id="lazim" class="liste"></div>
   <div id="bos" class="bos" hidden>
     <div class="resim"><svg class="ik" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.8-1.4L21.5 7.5H6"/></svg></div>
-    <b>Liste boş</b>
-    Aşağıdan <b style="display:inline;font-size:inherit;color:var(--anaKoyu)">Ekle</b>'ye dokun ya da WhatsApp'taki listenin ekran görüntüsünü paylaş.
+    <b>Listen boş</b>
+    Nasıl başlayalım?
+    <div class="basla">
+      <button id="basEkran"><svg class="ik" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4.5 4v-4H4z"/><path d="M8 9h8M8 12.3h5"/></svg><span>Ekran görüntüsünden<small>WhatsApp'tan gelen liste</small></span></button>
+      <button id="basKagit"><svg class="ik" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 6.5H4.5A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Kâğıttaki listeden<small>Buzdolabındaki notun fotoğrafını çek</small></span></button>
+      <button id="basYaz"><svg class="ik" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>Kendim yazacağım<small>Sık alınanlardan seç ya da yaz</small></span></button>
+    </div>
+    <button class="nasil" id="basYapistir">Mesajı kopyaladım, yapıştıracağım</button>
     <br><button class="nasil" id="nasilBtn">Nasıl kullanılır?</button>
   </div>
   <div id="sepetBas" class="bolum" hidden>Sepette</div>
@@ -247,6 +277,7 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
     <div class="ipucu">WhatsApp mesajının ya da kâğıttaki listenin <b>ekran görüntüsünü</b> seç, ürünleri ben ayıklarım.</div>
     <button class="dugme dolu" id="fotoBtn"><svg class="ik" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 6.5H4.5A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Ekran görüntüsü seç</span></button>
     <input type="file" id="fotoSec" accept="image/*" multiple hidden>
+    <input type="file" id="kameraSec" accept="image/*" capture="environment" hidden>
     <div class="ayrac">ya da</div>
     <button class="dugme cerceve" id="yapistir"><svg class="ik" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2A2 2 0 0 1 20 6.5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg><span>Kopyaladığım mesajı yapıştır</span></button>
     <textarea class="ara" id="aktarMetin" placeholder="Mesajı buraya yapıştır ya da yaz (her satıra bir ürün)"></textarea>
@@ -259,7 +290,7 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
 </div>
 
 <div class="rehber" id="rehber" hidden role="dialog" aria-label="Nasıl kullanılır">
-  <div class="ust"><div class="noktalar" id="rehberNokta"><i></i><i></i><i></i></div><button class="atla" id="rehberAtla">Geç</button></div>
+  <div class="ust"><div class="noktalar" id="rehberNokta"></div><button class="atla" id="rehberAtla">Geç</button></div>
   <div class="sahne" id="rehberSahne"></div>
   <button class="ileri" id="rehberIleri">Devam</button>
 </div>
@@ -268,6 +299,7 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
   <div class="menuKutu" role="dialog" aria-label="Ayarlar">
     <b>Ayarlar</b>
     <button class="ayarSatir" data-a="rehber"><svg class="ik" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg><span>Nasıl kullanılır?</span></button>
+    <button class="ayarSatir" data-a="listeler" id="listelerSatir" hidden><svg class="ik" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Listelerim</span></button>
     <button class="ayarSatir" data-a="puan"><svg class="ik" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Puan ver</span></button>
     <button class="ayarSatir" data-a="destek"><svg class="ik" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg><span>Bize ulaşın</span></button>
     <button class="ayarSatir" data-a="gizlilik"><svg class="ik" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><span>Gizlilik politikası</span></button>
@@ -304,6 +336,26 @@ textarea.ara{width:100%;min-height:96px;resize:vertical;font-size:17px;font-weig
     <button class="dugme vazgec" id="kayitVazgec">Vazgeç</button>
   </div>
 </div>
+
+<div class="menuPerde" id="katilPanel" hidden>
+  <div class="menuKutu" role="dialog" aria-label="Ortak liste">
+    <b>Ortak listeye katıldın 🎉</b>
+    <p id="katilYazi"></p>
+    <button class="dugme dolu" id="katilEkle"></button>
+    <button class="dugme cerceve" id="katilAyri">Ayrı kalsın</button>
+    <button class="dugme vazgec" id="katilDon">Kendi listeme dön</button>
+  </div>
+</div>
+
+<div class="menuPerde" id="listelerPanel" hidden>
+  <div class="menuKutu" role="dialog" aria-label="Listelerim">
+    <b>Listelerim</b>
+    <div id="listelerIc"></div>
+    <button class="dugme vazgec" id="listelerKapat">Kapat</button>
+  </div>
+</div>
+
+<div class="okunuyor" id="okunuyor" hidden role="status"><div><span class="donen"></span><b>Liste okunuyor…</b><small>Birkaç saniye sürer</small></div></div>
 
 <div class="bildirim" id="bildirim"><span id="bildirimYazi"></span><button id="geriAl">Geri al</button></div>
 

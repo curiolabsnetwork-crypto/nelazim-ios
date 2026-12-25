@@ -34,9 +34,18 @@ const url = new URL(location.href);
 const OLC = { ol: window.MendeburOlcum || null, yeniListe: false };
 function olc(f) { try { if (OLC.ol) f(OLC.ol); } catch (e) { /* ölçüm uygulamayı bozmaz */ } }
 let listeId = url.searchParams.get("l");
-let yeniKatildi = false;
+let yeniKatildi = false, eskiListe = null;
+// Bu telefonda açılmış listeler: davetle başka listeye geçince eskisi kaybolmasın (Ayarlar > Listelerim)
+function listelerim() { try { const l = JSON.parse(localStorage.getItem("listelerim") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function listeHatirla(id) { if (id && !listelerim().includes(id)) localStorage.setItem("listelerim", JSON.stringify([...listelerim(), id].slice(-12))); }
+function listeUnut(id) { localStorage.setItem("listelerim", JSON.stringify(listelerim().filter((x) => x !== id))); }
 if (listeId && /^[a-z0-9]{16,40}$/.test(listeId)) {
-  if (localStorage.getItem("listeId") !== listeId) yeniKatildi = true;
+  const onceki = localStorage.getItem("listeId");
+  if (onceki !== listeId) {
+    const tanidik = listelerim().includes(listeId); // zaten bu telefonda olan bir listeye dönüş
+    yeniKatildi = !tanidik;
+    if (onceki) { listeHatirla(onceki); if (!tanidik) eskiListe = onceki; }
+  }
   localStorage.setItem("listeId", listeId);
   history.replaceState(null, "", location.pathname);
 } else {
@@ -44,6 +53,8 @@ if (listeId && /^[a-z0-9]{16,40}$/.test(listeId)) {
   if (!listeId) { listeId = rastgele(20); localStorage.setItem("listeId", listeId); OLC.yeniListe = true; }
 }
 if (url.searchParams.has("text") || url.searchParams.has("title")) history.replaceState(null, "", location.pathname);
+listeHatirla(listeId);
+function listeyeGec(id) { localStorage.setItem("listeId", id); location.replace(location.pathname); }
 const ref = doc(db, "listeler", listeId);
 // iOS uygulamasında liste kimliğini paylaşım eklentisine ver (WhatsApp > Paylaş > Ne Lazım?)
 try {
@@ -88,6 +99,8 @@ function ciz() {
   $("lazim").replaceChildren(...lazim.map(satir));
   $("sepet").replaceChildren(...sepet.map(satir));
   $("bos").hidden = ilkYukleme || lazim.length > 0 || sepet.length > 0;
+  document.body.classList.toggle("bosListe", !$("bos").hidden);
+  ipucuCiz(lazim.length);
   $("yardimBtn").hidden = !$("bos").hidden || ilkYukleme;
   $("lazimBas").hidden = lazim.length === 0;
   $("sepetBas").hidden = sepet.length === 0;
@@ -97,7 +110,7 @@ function ciz() {
   $("davetYazi").textContent = lazim.length ? "Gönder" : "Davet et";
   $("altYazi").textContent = ilkYukleme ? "Yükleniyor…"
     : lazim.length ? `${lazim.length} ürün lazım` + (sepet.length ? ` · ${sepet.length} sepette` : "")
-    : sepet.length ? "Hepsi alındı 🎉" : "Liste boş";
+    : sepet.length ? "Hepsi alındı 🎉" : "Listen boş";
 }
 function satir(x) {
   const k = katBul[tr(x.ad)] || DIGER;
@@ -201,15 +214,16 @@ $("hazirKapat").addEventListener("click", () => { $("hazirPanel").hidden = true;
 $("hazirKaydet").addEventListener("click", () => { $("hazirPanel").hidden = true; kaydetAkisi(); });
 $("hazirPanel").addEventListener("click", (e) => { if (e.target.id === "hazirPanel") $("hazirPanel").hidden = true; });
 $("kayitMenu").addEventListener("click", (e) => { if (e.target.id === "kayitMenu") $("kayitMenu").hidden = true; });
+function cokluGeriAl(geri) {
+  const args = geri.flatMap(([iid, tur]) => tur === "sil" ? [new FieldPath("items", iid), deleteField()] : [new FieldPath("items", iid, "alindi"), true]);
+  if (args.length) updateDoc(ref, ...args).catch(hataGoster);
+}
 function kayitliEkle(id, k) {
   const geri = [];
   const n = ekleCoklu(k.urunler, geri);
   updateDoc(ref, new FieldPath("kayitli", id, "k"), Date.now()).catch(() => {});
   if (!n) { bildir(`“${k.ad}” ürünleri zaten listede`); return; }
-  bildir(`${k.ad}: ${n} ürün eklendi`, () => {
-    const args = geri.flatMap(([iid, tur]) => tur === "sil" ? [new FieldPath("items", iid), deleteField()] : [new FieldPath("items", iid, "alindi"), true]);
-    if (args.length) updateDoc(ref, ...args).catch(hataGoster);
-  });
+  bildir(`${k.ad}: ${n} ürün eklendi`, () => cokluGeriAl(geri));
   olc((o) => o.olay("kayitli_liste_eklendi", { adet: n }));
 }
 function kayitliMenu(id, k) {
@@ -537,7 +551,7 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.10";
+const SURUM = "1.0.11";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 // Push (18 Ara 2026, puan/push standardı 2.0): CRM kiti token'ı yazar; izin açılışta değil, ilk "işe yaradı" anından sonra yumuşak kartla.
@@ -576,13 +590,14 @@ function puanAni() {
 }
 // Ayarlar (standart satırlar; ses yok). Belgeler uygulamanın içinden okunur, her zaman "‹ Geri" ile dönülür.
 $("ayarSurum").textContent = `Sürüm ${SURUM} · Mendebur Studios`;
-$("ayarBtn").addEventListener("click", () => { $("ayarPanel").hidden = false; olc((o) => o.olay("ekran", { ad: "ayarlar" })); });
+$("ayarBtn").addEventListener("click", () => { $("listelerSatir").hidden = listelerim().length < 2; $("ayarPanel").hidden = false; olc((o) => o.olay("ekran", { ad: "ayarlar" })); });
 $("ayarKapat").addEventListener("click", () => { $("ayarPanel").hidden = true; });
 $("ayarPanel").addEventListener("click", (e) => {
   if (e.target.id === "ayarPanel") { $("ayarPanel").hidden = true; return; }
   const b = e.target.closest(".ayarSatir"); if (!b) return;
   $("ayarPanel").hidden = true;
   if (b.dataset.a === "puan") { try { if (window.Puanlama) Puanlama.magazaAc(); } catch (e) {} return; }
+  if (b.dataset.a === "listeler") { listelerAc(); return; }
   if (b.dataset.a === "rehber") { rehberTek = false; rehberAc(); } else belgeAc(b.dataset.a, b.textContent.trim());
 });
 const belgeGecmis = [];
@@ -636,19 +651,20 @@ $("davetBtn").addEventListener("click", () => {
     metin = ls.replace("{adet}", String(lazim.length)).replace("{liste}", lazim.map((a) => "☐ " + a).join("\n"));
     metin = metin.includes("{link}") ? metin.replace("{link}", link) : metin + "\n" + link;
   }
+  localStorage.setItem("paylasti", "1");
   olc((o) => { o.olay("liste_paylasildi", { kanal: "whatsapp", icerik: lazim.length ? "liste" : "davet" }); o.paylas("whatsapp", "acildi"); o.gonder(); });
   location.href = "https://wa.me/?text=" + encodeURIComponent(metin);
 });
 
 // --- Bildirim + geri al ---
 let bildirimZaman, geriAlFn;
-function bildir(yazi, geriAl) {
+function bildir(yazi, geriAl, sure) {
   $("bildirimYazi").textContent = yazi;
   geriAlFn = geriAl;
   $("geriAl").hidden = !geriAl;
   $("bildirim").classList.add("goster");
   clearTimeout(bildirimZaman);
-  bildirimZaman = setTimeout(() => $("bildirim").classList.remove("goster"), 4500);
+  bildirimZaman = setTimeout(() => $("bildirim").classList.remove("goster"), sure || 4500);
 }
 $("geriAl").addEventListener("click", () => {
   if (geriAlFn) geriAlFn();
@@ -656,7 +672,45 @@ $("geriAl").addEventListener("click", () => {
   $("bildirim").classList.remove("goster");
 });
 
-if (yeniKatildi) setTimeout(() => bildir("Ortak listeye bağlandın 🎉"), 600);
+// --- Davetle katılma: kişinin kendi listesi kaybolmaz ---
+const listeOku = async (id) => { const s = await getDoc(doc(db, "listeler", id)); return s.exists() ? s.data() : null; };
+const lazimlar = (d) => Object.values((d && d.items) || {}).filter((v) => !v.alindi).map((v) => v.ad);
+async function katilimKarti() {
+  let d = null, okundu = false;
+  try { d = eskiListe ? await listeOku(eskiListe) : null; okundu = true; } catch (e) { /* çevrimdışı: eski liste Listelerim'de durur */ }
+  const adlar = lazimlar(d);
+  if (!adlar.length) {
+    // Hiç kullanılmamış boş liste Listelerim'de yer tutmasın
+    if (eskiListe && okundu && !Object.keys((d && d.items) || {}).length && !Object.keys((d && d.kayitli) || {}).length) listeUnut(eskiListe);
+    bildir("Ortak listeye bağlandın 🎉"); return;
+  }
+  $("katilYazi").textContent = `Kendi listendeki ${adlar.length} ürün duruyor (${adlar.slice(0, 4).join(", ")}${adlar.length > 4 ? "…" : ""}). İstediğin zaman Ayarlar > Listelerim'den dönebilirsin.`;
+  $("katilEkle").textContent = `${adlar.length} ürünümü bu listeye de ekle`;
+  $("katilEkle").onclick = async () => {
+    $("katilPanel").hidden = true; await listeHazir();
+    const geri = []; const n = ekleCoklu(adlar, geri);
+    bildir(n ? `${n} ürün eklendi` : "Hepsi zaten listede", n ? () => cokluGeriAl(geri) : null, 8000);
+  };
+  $("katilAyri").onclick = () => { $("katilPanel").hidden = true; };
+  $("katilDon").onclick = () => listeyeGec(eskiListe);
+  $("katilPanel").hidden = false;
+}
+if (yeniKatildi) setTimeout(katilimKarti, 600);
+
+async function listelerAc() {
+  const kutu = $("listelerIc"); kutu.innerHTML = '<p>Yükleniyor…</p>'; $("listelerPanel").hidden = false;
+  const hepsi = await Promise.all(listelerim().map(async (id) => { try { return { id, d: await listeOku(id) }; } catch (e) { return { id, hata: true }; } }));
+  kutu.replaceChildren(...hepsi.reverse().map(({ id, d, hata }) => {
+    const adlar = lazimlar(d), r = document.createElement("div"); r.className = "hazirSatir";
+    r.innerHTML = '<div class="ad"><span></span><small></small></div>';
+    r.querySelector("span").textContent = id === listeId ? "Şu an açık olan liste" : adlar.length ? `${adlar.length} ürünlük liste` : "Boş liste";
+    r.querySelector("small").textContent = hata ? "Şu an okunamadı" : adlar.join(", ") || "Lazım olan ürün yok";
+    if (id !== listeId) { const b = document.createElement("button"); b.className = "ekle"; b.textContent = "Aç"; b.onclick = () => listeyeGec(id); r.append(b); }
+    return r;
+  }));
+}
+$("listelerKapat").addEventListener("click", () => { $("listelerPanel").hidden = true; });
+$("listelerPanel").addEventListener("click", (e) => { if (e.target.id === "listelerPanel") $("listelerPanel").hidden = true; });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
@@ -719,7 +773,7 @@ function aktarCiz() {
   if (dl && dl[1] !== listeId && katilSoruldu !== dl[1]) {
     katilSoruldu = dl[1];
     if (confirm("Bu bir ortak liste daveti. Bu listeye katılmak ister misin?")) {
-      localStorage.setItem("listeId", dl[1]); location.reload(); return;
+      location.replace(location.pathname + "?l=" + dl[1]); return;
     }
   }
   const bil = bilinenler();
@@ -782,6 +836,8 @@ function kucult(dosya, enBuyuk = 1600) {
     img.src = URL.createObjectURL(dosya);
   });
 }
+// Liste belgesi ilk kez okunana kadar bekle (soğuk açılışta paylaşım gelirse aynı ürün iki kez eklenmesin)
+async function listeHazir() { for (let i = 0; ilkYukleme && i < 40; i++) await new Promise((c) => setTimeout(c, 100)); }
 async function gorselOku(dosyalar) {
   dosyalar = [...dosyalar].filter((f) => f.type.startsWith("image/")).slice(0, 4);
   if (!dosyalar.length) return;
@@ -791,27 +847,42 @@ async function gorselOku(dosyalar) {
     if (!ok) { bildir("Görsel gönderilmedi. Mesajı kopyalayıp yapıştırabilirsin."); return; }
     localStorage.setItem("yzIzin", "1");
   }
-  const btn = $("fotoBtn");
-  const btnYazi = btn.querySelector("span");
-  btn.disabled = true; btnYazi.textContent = "Okunuyor…";
+  if (!$("rehber").hidden) rehberKapat(); // ilk açılış doğrudan paylaşımla olduysa sonuç görünsün
+  $("okunuyor").hidden = false;
   try {
     const gorseller = await Promise.all(dosyalar.map((f) => kucult(f)));
     const r = await fetch(OKUYUCU, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gorseller }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.hata || r.status);
-    gorselUrunler.push(...(j.urunler || []));
-    aktarCiz();
-    bildir(j.urunler && j.urunler.length ? `${j.urunler.length} ürün bulundu` : "Görselde ürün bulamadım");
+    const bulunan = j.urunler || [];
+    if (!bulunan.length) { bildir("Görselde ürün bulamadım"); return; }
+    if ($("aktar").classList.contains("acik") && $("aktarMetin").value.trim()) { // yapıştırılmış yazı varsa birlikte onaylansın
+      gorselUrunler.push(...bulunan); aktarCiz();
+      bildir(`${bulunan.length} ürün bulundu`); return;
+    }
+    await listeHazir();
+    const bil = bilinenler(), geri = [];
+    const n = ekleCoklu(bulunan.map((u) => eslestir(u, bil) || buyukHarf(u)), geri);
+    aktarKapat();
+    localStorage.setItem("gorselEklendi", "1");
+    olc((o) => o.olay("gorsel_eklendi", { adet: n }));
+    bildir(n ? `${n} ürün eklendi` : "Hepsi zaten listede", n ? () => cokluGeriAl(geri) : null, 8000);
   } catch (e) {
     console.error(e);
     bildir("Okuyamadım, internet bağlantısını kontrol et");
   } finally {
-    btn.disabled = false; btnYazi.textContent = "Ekran görüntüsü seç";
+    $("okunuyor").hidden = true;
   }
 }
 $("fotoBtn").addEventListener("click", () => $("fotoSec").click());
 $("fotoSec").addEventListener("change", (e) => { gorselOku(e.target.files); e.target.value = ""; });
+$("kameraSec").addEventListener("change", (e) => { gorselOku(e.target.files); e.target.value = ""; });
+$("basEkran").addEventListener("click", () => { olc((o) => o.olay("tik", { ad: "bos_ekran" })); $("fotoSec").click(); });
+$("basKagit").addEventListener("click", () => { olc((o) => o.olay("tik", { ad: "bos_kagit" })); $("kameraSec").click(); });
+$("basYaz").addEventListener("click", () => { olc((o) => o.olay("tik", { ad: "bos_yaz" })); panelAc(); });
+$("basYapistir").addEventListener("click", () => aktarAc(""));
 window.gorselOku = gorselOku; // yerel uygulamanın paylaş eklentisi buradan çağırır
+window.aktarAc = aktarAc; // Android Paylaş menüsünden gelen yazı için
 
 $("aktarEkle").addEventListener("click", () => {
   const n = ekleCoklu(aktarSecim.filter((x) => x.sec).map((x) => x.ad));
@@ -824,6 +895,32 @@ if (paylasilan) setTimeout(() => aktarAc(paylasilan), 400);
 
 const yerliMi = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
+// Tarayıcıda açan davetliye mağaza şeridi (Android adresi mağazaya çıkınca panelden: androidMagaza)
+{
+  const ua = navigator.userAgent;
+  const adres = /iPhone|iPad|iPod/.test(ua) ? "https://apps.apple.com/app/id6843019582" : /Android/.test(ua) ? uzak("androidMagaza", "") : "";
+  if (!yerliMi && adres && /^https:/.test(adres) && !localStorage.getItem("magazaKapandi")) {
+    $("magazaBag").href = adres; $("magazaSerit").hidden = false;
+    $("magazaBag").addEventListener("click", () => olc((o) => { o.olay("tik", { ad: "magaza_serit" }); o.gonder(); }));
+    $("magazaKapat").addEventListener("click", () => { $("magazaSerit").hidden = true; localStorage.setItem("magazaKapandi", "1"); });
+  }
+}
+
+// --- Sırası gelince tek satırlık ipucu: önce Paylaş kısayolu (ilk görsel aktarımından sonra), sonra davet ---
+function ipucuCiz(lazimSayi) {
+  const yerli = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const kapali = (k) => localStorage.getItem("ipucu_" + k);
+  const ad = !lazimSayi ? "" : yerli && localStorage.getItem("gorselEklendi") && !kapali("paylas") ? "paylas"
+    : lazimSayi >= 3 && !kapali("davet") && !localStorage.getItem("paylasti") ? "davet" : "";
+  $("ipucuSerit").hidden = !ad;
+  if (!ad || $("ipucuSerit").dataset.ad === ad) return;
+  $("ipucuSerit").dataset.ad = ad;
+  $("ipucuYazi").innerHTML = ad === "paylas" ? "<b>Bir dahaki sefere daha kısa</b>Ekran görüntüsü al, Paylaş, Ne Lazım?" : "<b>Evdekiler de görsün</b>Gönder, herkes aynı listeyi açsın.";
+  $("ipucuGit").textContent = ad === "paylas" ? "İzle" : "Gönder";
+  $("ipucuGit").onclick = () => { localStorage.setItem("ipucu_" + ad, "1"); $("ipucuSerit").hidden = true; if (ad === "paylas") { rehberTek = true; rehberAc("aktar"); } else $("davetBtn").click(); };
+  $("ipucuKapat").onclick = () => { localStorage.setItem("ipucu_" + ad, "1"); $("ipucuSerit").hidden = true; };
+}
+
 // --- Hareketli rehber (ilk açılışta bir kez; "Nasıl kullanılır?" ile yeniden) ---
 // Yazı az: her sahnede telefon maketinde döngülü kısa bir kullanım + bir başlık + bir cümle.
 const SEPET_IK = '<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.8-1.4L21.5 7.5H6"/></svg>';
@@ -833,9 +930,18 @@ const WA = `<div class="wa"><div class="waUst"><i></i>Ayşe</div>
 const SAYFA = (uyglar) => `<div class="sayfa"><div class="bas"><i></i>Ekran Resmi</div><div class="uygSira">${uyglar}</div><div class="islem"></div></div>`;
 const UYG = (ad, renk, ic) => `<div class="uyg"><i style="background:${renk}">${ic || ""}</i>${ad}</div>`;
 const UYG_NL = (ek) => `<div class="uyg nl ${ek || ""}"><i>${SEPET_IK}</i>Ne Lazım?</div>`;
+// Sonuç: ürünler uygulamadaki listeye tek tek düşer (mesaj ve kâğıt sahnelerinde ortak)
+const DONUSUM = `<div class="flas"></div><div class="tara"></div><div class="sonuc"><div class="nlUst">Ne lazım?<span class="dv">Gönder</span></div>
+  ${["Süt", "Yoğurt", "Beyaz peynir", "Domates", "Ekmek"].map((u, i) => `<div class="urn d${i + 1}" style="top:${70 + i * 45}px">${u}</div>`).join("")}
+  <div class="hazir">✓ 5 ürün eklendi</div></div>`;
 const SAHNE = {
+  mesaj: { b: "Gelen listeyi<br>tek tek yazma!", p: "WhatsApp mesajının ekran görüntüsünü seç, liste hazır.",
+    html: `<div class="telKap"><div class="tel"><div class="ekr s0">${WA}${DONUSUM}</div></div></div>` },
+  kagit: { b: "Kâğıttaki listeyi<br>çek, gerisi bende", p: "Buzdolabındaki notun fotoğrafı yeter.",
+    html: `<div class="telKap"><div class="tel"><div class="ekr s0"><div class="dolap"><i class="ek"></i><i class="kol"></i><i class="mik m1"></i><i class="mik m2"></i>
+      <div class="kagit"><i class="mik"></i>süt<br>yoğurt<br>beyaz peynir<br>domates<br>ekmek</div></div><div class="kadraj"></div><div class="deklan"><i></i></div>${DONUSUM}</div></div></div>` },
   aktar: { b: "WhatsApp listesini aktar", p: yerliMi ? "Ekran görüntüsü al, Paylaş, Ne Lazım?" : "Ekran görüntüsü al, Fotoğraf / mesaj'dan seç.",
-    yardim: yerliMi ? "Paylaş'ta Ne Lazım? yok mu?" : "",
+    yardim: yerliMi && window.Capacitor.getPlatform() === "ios" ? "Paylaş'ta Ne Lazım? yok mu?" : "",
     html: `<div class="telKap"><div class="tel"><div class="ekr s1">${WA}<div class="flas"></div><div class="kucuk"></div>
       <div class="duzen"><div class="resim"></div><div class="pay">${PAY_IK}</div></div>
       ${SAYFA(UYG("AirDrop", "#1d8cf8", "◎") + UYG_NL() + UYG("Notlar", "#f5c518") + UYG("Mail", "#2f7cf6", "✉"))}
@@ -869,39 +975,46 @@ const SAHNE = {
         <div class="waMsj"><div class="balon2">🛒 Market listemize katıl!<br><u>market-listesi…</u></div></div></div></div></div>
     </div>` }
 };
-const REHBER = ["aktar", "market", "birlikte"];
+const REHBER_ILK = ["mesaj", "kagit"]; // ilk açılış: tek ekran, iki örnek kendiliğinden döner
+const REHBER_TAM = ["aktar", "kagit", "market", "birlikte"]; // "Nasıl kullanılır?"
+let REHBER = REHBER_TAM, rehberDonus;
 let rehberAdim = 0, rehberEk = null;
 function rehberOlcekle() {
   const k = $("rehberSahne").querySelector(".telKap:not(.sol):not(.sag), .ikiTel");
   if (!k) return;
-  const yer = $("rehberSahne").clientHeight - 130;
+  const yer = $("rehberSahne").clientHeight - [...$("rehberSahne").children].filter((n) => n !== k).reduce((t, n) => t + n.offsetHeight, 0) - 34;
   const o = Math.max(.6, Math.min(1.15, yer / 430));
   k.style.transform = `scale(${o})`; k.style.marginBottom = `${(o - 1) * 430}px`;
 }
 function rehberCiz() {
   const r = SAHNE[rehberEk || REHBER[rehberAdim]];
   $("rehberSahne").innerHTML = `${r.html}<h2>${r.b}</h2><p>${r.p}</p>${r.yardim ? `<button class="yardimLink" id="rehberYardim">${r.yardim}</button>` : ""}
-    ${rehberEk ? `<button class="yardimLink" id="rehberDon">‹ Geri</button>` : ""}`;
-  [...$("rehberNokta").children].forEach((n, i) => n.classList.toggle("aktif", i === rehberAdim));
-  $("rehberIleri").textContent = rehberEk ? "Anladım" : rehberAdim === REHBER.length - 1 ? "Başla" : "Devam";
+    ${rehberEk && !rehberTek ? `<button class="yardimLink" id="rehberDon">‹ Geri</button>` : ""}`;
+  $("rehberNokta").innerHTML = rehberEk ? "" : REHBER.map((_, i) => `<i class="${i === rehberAdim ? "aktif" : ""}"></i>`).join("");
+  const ilk = REHBER === REHBER_ILK && !rehberEk;
+  $("rehberAtla").hidden = ilk;
+  $("rehberIleri").textContent = rehberEk ? "Anladım" : ilk || rehberAdim === REHBER.length - 1 ? "Başla" : "Devam";
+  clearTimeout(rehberDonus);
+  if (ilk) rehberDonus = setTimeout(() => { rehberAdim = (rehberAdim + 1) % REHBER.length; rehberCiz(); }, 7000);
   if ($("rehberYardim")) $("rehberYardim").onclick = () => { rehberEk = "favori"; rehberCiz(); olc((o) => o.olay("tik", { ad: "rehber_paylas_yardim" })); };
   if ($("rehberDon")) $("rehberDon").onclick = () => { rehberEk = null; rehberCiz(); };
   requestAnimationFrame(rehberOlcekle);
 }
 window.addEventListener("resize", () => { if (!$("rehber").hidden) rehberOlcekle(); });
-function rehberAc(sahne) { rehberAdim = 0; rehberEk = sahne || null; $("rehber").hidden = false; rehberCiz(); }
-function rehberKapat() { if (!localStorage.getItem("rehberGoruldu")) olc((o) => o.ftueBitti()); $("rehber").hidden = true; localStorage.setItem("rehberGoruldu", "1"); }
+function rehberAc(sahne, ilk) { REHBER = ilk ? REHBER_ILK : REHBER_TAM; rehberAdim = 0; rehberEk = sahne || null; $("rehber").hidden = false; rehberCiz(); }
+function rehberKapat() { clearTimeout(rehberDonus); if (!localStorage.getItem("rehberGoruldu")) olc((o) => o.ftueBitti()); $("rehber").hidden = true; localStorage.setItem("rehberGoruldu", "1"); }
 $("rehberIleri").addEventListener("click", () => {
   if (rehberEk) { const tek = rehberTek; rehberEk = null; if (tek) return rehberKapat(); return rehberCiz(); }
-  if (rehberAdim < REHBER.length - 1) { rehberAdim++; rehberCiz(); } else rehberKapat();
+  if (REHBER === REHBER_ILK) rehberKapat(); else if (rehberAdim < REHBER.length - 1) { rehberAdim++; rehberCiz(); } else rehberKapat();
 });
 let rehberTek = false;
 $("rehberAtla").addEventListener("click", rehberKapat);
 $("yardimBtn").addEventListener("click", () => { rehberTek = false; rehberAc(); });
 $("nasilBtn").addEventListener("click", () => { rehberTek = false; rehberAc(); });
 $("kisayolNot").hidden = !yerliMi;
+$("kYok").hidden = !(yerliMi && window.Capacitor.getPlatform() === "ios"); // "öne al" rehberi iOS paylaş sayfasına özel
 $("kIzle").addEventListener("click", () => { rehberTek = true; rehberAc("aktar"); });
 $("kYok").addEventListener("click", () => { rehberTek = true; rehberAc("favori"); });
-if (!localStorage.getItem("rehberGoruldu") && !yeniKatildi) rehberAc();
+if (!localStorage.getItem("rehberGoruldu") && !yeniKatildi) rehberAc(null, true);
 
 window.__test = { ortakAktif, ortakEnCok, ortakOran, ortakAyarla: (o) => { ortak = o; }, rehberAc, mesajiAyikla, aktarAc, gorselOku, listeId: () => listeId, veri: () => veri };
