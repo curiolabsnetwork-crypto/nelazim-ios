@@ -36,7 +36,11 @@ workflows:
         script: |
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME"
+            --scheme "$XCODE_SCHEME" || {
+              echo "--- xcodebuild hataları ---"
+              grep -hE "error:|requires a provisioning|doesn't (include|support|match)" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+              exit 65
+            }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
