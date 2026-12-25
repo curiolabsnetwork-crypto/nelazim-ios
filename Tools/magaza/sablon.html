@@ -1,0 +1,34 @@
+<!DOCTYPE html><meta charset=utf-8><link rel=stylesheet href="/rehber.css"><style>
+@font-face{font-family:B;src:url(/font/baloo2.woff2);font-weight:400 800}
+:root{--ana:#d9480f;--anaKoyu:#b93c0c}*{box-sizing:border-box}
+body{display:flow-root;margin:0;width:440px;height:100vh;overflow:hidden;font-family:B;position:relative;background:linear-gradient(165deg,#f06a1d,#d9480f 70%);color:#fff}
+body.a{background:linear-gradient(165deg,#fff6ee,#ffe0cb);color:#1f2328}
+h1{margin:50px 24px 0;text-align:center;font-size:47px;line-height:1.04;font-weight:800;letter-spacing:-.8px}
+.alt{text-align:center;font-size:21px;font-weight:700;margin:12px 26px 0;line-height:1.25;opacity:.96}
+.t{position:absolute;border-radius:52px;background:#1f2328;padding:9px;box-shadow:0 24px 50px rgba(60,20,0,.38)}
+.t>div,.t>img{display:block;width:100%;height:100%;border-radius:43px;overflow:hidden;position:relative}
+.t>img{object-fit:cover;object-position:top}
+.ok{position:absolute;width:76px;height:76px;border-radius:50%;background:#1f9d4d;border:5px solid #fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.3);z-index:5}
+.ok svg{width:40px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sohbet{background:#efe7dc;color:#111}.sohbet .u{height:92px;background:#f7f5f2;padding:46px 18px 0;font-weight:800;font-size:20px;display:flex;gap:10px;align-items:center}
+.sohbet .u i{width:32px;height:32px;border-radius:50%;background:#d8a98a;flex:none}
+.bal{margin:14px 14px 0;background:#fff;border-radius:6px 18px 18px 18px;padding:12px 16px;font-size:22px;line-height:1.42;font-weight:600;width:max-content;max-width:230px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.roz{position:absolute;left:0;right:0;bottom:26px;text-align:center;z-index:9}.roz span{display:inline-block;background:#fff;color:#b93c0c;font-weight:800;font-size:19px;border-radius:99px;padding:9px 22px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.kim{position:absolute;font-weight:800;font-size:22px;background:#fff;color:#b93c0c;border-radius:99px;padding:4px 18px;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.dolapB{position:absolute;left:0;right:0;top:232px;bottom:0}
+</style><body><script>
+const n=+new URLSearchParams(location.search).get('n');const OK=(x,y,r)=>`<div class="ok" style="left:${x}px;top:${y}px"><svg viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>`;
+const H={
+1:`<h1>Gelen listeyi<br>tek tek yazma!</h1><div class=alt>Ekran görüntüsünü ver, liste hazır.</div>
+<div class=t style="left:-26px;top:236px;width:262px;height:560px;transform:rotate(-5deg)"><div class=sohbet><div class=u><i></i>Ayşe</div><div class=bal>Eve gelirken 🙏</div><div class=bal>Süt<br>Yoğurt<br>Beyaz peynir<br>Domates<br>Ekmek</div></div></div>
+<div class=t style="left:168px;top:300px;width:286px;height:622px;transform:rotate(3deg)"><img src="/m/e1.png"></div>${OK(122,585,0)}<div class=roz><span>Ücretsiz · Reklamsız · Üyeliksiz</span></div>`,
+2:`<h1>El yazısını<br>bile okur</h1><div class=alt>Buzdolabındaki notun fotoğrafını çek.</div>
+<div class=t style="left:-14px;top:236px;width:284px;height:580px;transform:rotate(-4deg)"><div><div class="ekr" style="width:214px;height:453px;transform:scale(1.245);transform-origin:0 0;border-radius:0"><div class="dolap"><i class="ek"></i><i class="kol"></i><i class="mik m1"></i><i class="mik m2"></i><div class="kagit"><i class="mik"></i>süt<br>yoğurt<br>beyaz peynir<br>domates<br>ekmek</div></div><div class="kadraj"></div><div class="deklan"><i style="animation:none"></i></div></div></div></div>
+<div class=t style="left:200px;top:400px;width:256px;height:556px;transform:rotate(4deg)"><img src="/m/e1.png"></div>${OK(172,690,20)}`,
+3:`<h1>Evde herkes<br>aynı listede</h1><div class=alt>Biri ekler, diğeri anında görür.</div>
+<div class=kim style="left:62px;top:246px">Sen</div><div class=t style="left:-18px;top:276px;width:262px;height:568px;transform:rotate(-3deg)"><img src="/m/e3.png"></div>
+<div class=kim style="right:50px;top:346px">Eşin</div><div class=t style="left:198px;top:376px;width:262px;height:568px;transform:rotate(3deg)"><img src="/m/e3.png"></div>`,
+4:`<h1>Markette dokun,<br>üstü çizilsin</h1><div class=alt>Alınan sepete iner, kalan üstte durur.</div><div class=t style="left:50px;top:238px;width:340px;height:740px"><img src="/m/e4.png"></div>`,
+5:`<h1>Sık aldıkların<br>hep hazır</h1><div class=alt>Kahvaltı, mangal, tiramisu: tek dokunuş.</div><div class=t style="left:50px;top:238px;width:340px;height:740px"><img src="/m/e5.png"></div>`};
+document.body.className=n%2?'':'a';document.body.innerHTML=H[n];
+</script>
