@@ -33,6 +33,22 @@ const url = new URL(location.href);
 // Mendebur ortak ölçüm (C:\\Dev\\_ortak\\olcum, kod nelazim). Ürün adı ve liste kimliği GİTMEZ; yalnız sayılar.
 const OLC = { ol: window.MendeburOlcum || null, yeniListe: false };
 function olc(f) { try { if (OLC.ol) f(OLC.ol); } catch (e) { /* ölçüm uygulamayı bozmaz */ } }
+// Ortak ölçümde "bölüm" = bir alışveriş turu: ilk ürün eklenince başlar, hepsi alınınca (kazandi) ya da liste silinince (cikti) biter.
+function turBasla() {
+  olc((o) => {
+    if (localStorage.getItem("nl_tur_t")) return;
+    const no = (+localStorage.getItem("nl_tur_no") || 0) + 1;
+    localStorage.setItem("nl_tur_no", no); localStorage.setItem("nl_tur_t", Date.now());
+    o.bolumBasla(no);
+  });
+}
+function turBitti(sonuc) {
+  olc((o) => {
+    const t = +localStorage.getItem("nl_tur_t"); if (!t) return;
+    localStorage.removeItem("nl_tur_t");
+    o.bolumBitti(+localStorage.getItem("nl_tur_no") || 1, sonuc, (Date.now() - t) / 1000);
+  });
+}
 let listeId = url.searchParams.get("l");
 let yeniKatildi = false, eskiListe = null;
 // Bu telefonda açılmış listeler: davetle başka listeye geçince eskisi kaybolmasın (Ayarlar > Listelerim)
@@ -135,10 +151,10 @@ function satir(x) {
     const yeni = !x.alindi;
     olc((o) => {
       if (!yeni) return;
-      const hepsi = Object.values(veri.items || {});
-      const kalan = hepsi.filter((v) => !v.alindi && v !== x).length;
+      const hepsi = Object.entries(veri.items || {});
+      const kalan = hepsi.filter(([id, v]) => !v.alindi && id !== x.id).length; // x kopyadır, kimlikle karşılaştır
       o.olay("urun_alindi", { kalan });
-      if (!kalan && hepsi.length) { o.olay("liste_tamamlandi", { urun: hepsi.length }); if (basariAni() !== "push_izin") puanAni(); }
+      if (!kalan && hepsi.length) { o.olay("liste_tamamlandi", { urun: hepsi.length }); turBitti("kazandi"); if (basariAni() !== "push_izin") puanAni(); }
     });
     setTimeout(() => updateDoc(ref, new FieldPath("items", x.id, "alindi"), yeni, new FieldPath("items", x.id, "at"), Date.now()).catch(hataGoster), 260);
   });
@@ -152,6 +168,7 @@ function topluKaldir(hepsi) {
   const sepet = Object.entries(veri.items).filter(([, v]) => hepsi || v.alindi);
   const args = sepet.flatMap(([id]) => [new FieldPath("items", id), deleteField()]);
   if (!args.length) return;
+  if (hepsi) turBitti("cikti");
   updateDoc(ref, ...args).catch(hataGoster);
   bildir(`${sepet.length} ürün kaldırıldı`, () => {
     const geri = sepet.flatMap(([id, v]) => [new FieldPath("items", id), v]);
@@ -297,7 +314,7 @@ function ekleCoklu(adlar, geri) {
     n++;
   });
   if (args.length) { ortakSay(yeniler); updateDoc(ref, ...args).catch(hataGoster); }
-  if (n) olc((o) => o.olay("urun_eklendi", { adet: n, kaynak: "coklu" }));
+  if (n) { turBasla(); olc((o) => o.olay("urun_eklendi", { adet: n, kaynak: "coklu" })); }
   setTimeout(besUrunAni, 800);
   return n;
 }
@@ -318,6 +335,7 @@ function ekle(ad) {
   const id = rastgele(10);
   const anahtar = tr(ad);
   ortakSay([anahtar]);
+  turBasla();
   olc((o) => o.olay("urun_eklendi", { adet: 1, kaynak: "tek" }));
   setTimeout(besUrunAni, 800);
   updateDoc(ref,
@@ -596,6 +614,7 @@ $("ayarPanel").addEventListener("click", (e) => {
   if (e.target.id === "ayarPanel") { $("ayarPanel").hidden = true; return; }
   const b = e.target.closest(".ayarSatir"); if (!b) return;
   $("ayarPanel").hidden = true;
+  olc((o) => o.ayar(b.dataset.a, "acildi"));
   if (b.dataset.a === "puan") { try { if (window.Puanlama) Puanlama.magazaAc(); } catch (e) {} return; }
   if (b.dataset.a === "listeler") { listelerAc(); return; }
   if (b.dataset.a === "rehber") { rehberTek = false; rehberAc(); } else belgeAc(b.dataset.a, b.textContent.trim());
