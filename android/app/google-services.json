@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "520056575924",
+    "project_id": "mindsharp-af404",
+    "storage_bucket": "mindsharp-af404.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:520056575924:android:c5ef57283e96102f0cc4e1",
+        "android_client_info": {
+          "package_name": "com.mendeburstudios.nelazim"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDBouNah8pXMgEbSDmZSL9PmguyYjVw6S8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
