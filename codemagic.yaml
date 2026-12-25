@@ -10,8 +10,12 @@ workflows:
       app_store_connect: Codemagic
     environment:
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.mendeburstudios.nelazim
+        # Bildirim (push) yetkili profil adla seçilir; eski 'NeLazim Link App Store' kopyasında push yoktur
+        provisioning_profiles:
+          - NeLazim Push App Store
+          - NeLazim Share App Store
+        certificates:
+          - Sobe Distribution
       vars:
         XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
@@ -36,7 +40,11 @@ workflows:
         script: |
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME"
+            --scheme "$XCODE_SCHEME" || {
+              echo "--- xcodebuild hataları ---"
+              grep -hE "error:|requires a provisioning|doesn't (include|support|match)" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+              exit 65
+            }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
