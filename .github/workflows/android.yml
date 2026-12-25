@@ -60,6 +60,8 @@ jobs:
             adb shell am start -n com.mendeburstudios.nelazim/.MainActivity ; sleep 6 ; adb exec-out screencap -p > ekran/3-tekrar.png
             adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Sut Ekmek Domates Yumurta' -n com.mendeburstudios.nelazim/.MainActivity" ; sleep 8 ; adb exec-out screencap -p > ekran/4-paylas-yazi.png
             adb logcat -d | grep -iE "nelazim|Capacitor|chromium|AndroidRuntime" | tail -300 > ekran/logcat.txt || true
+            adb logcat -d | grep -A40 "FATAL EXCEPTION" > ekran/cokme.txt || true
+            adb shell pidof com.mendeburstudios.nelazim > ekran/pid.txt || echo "UYGULAMA CALISMIYOR" > ekran/pid.txt
       - name: Ekran görüntülerini sürüme ekle
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }

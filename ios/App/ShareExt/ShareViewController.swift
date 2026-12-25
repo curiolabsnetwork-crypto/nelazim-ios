@@ -70,7 +70,7 @@ final class ShareViewController: UIViewController {
         donen.startAnimating()
 
         not.text = "Görsel, ürünleri çıkarmak için okunur; saklanmaz."
-        not.font = .systemFont(ofSize: 12)
+        not.font = .systemFont(ofSize: 14)
         not.textColor = UIColor(red: 0.294, green: 0.333, blue: 0.388, alpha: 1)
         not.numberOfLines = 0
 
@@ -173,16 +173,18 @@ final class ShareViewController: UIViewController {
         donen.isHidden = true
         bitti = true
         if eklenen.isEmpty {
-            durum.text = "✓ Bu ürünler zaten listede."
+            durum.text = "✓ Bu ürünler zaten listende"
+            not.text = "Görmek için Ne Lazım? uygulamasını aç."
         } else {
-            durum.text = "✓ \(eklenen.count) ürün listeye eklendi"
+            durum.text = "✓ \(eklenen.count) ürün listene eklendi"
+            not.text = "Listen hazır: Ne Lazım? uygulamasını açınca görürsün."
             geriAlDugme.isHidden = false
         }
         liste.text = eklenen.map { "• " + $0 }.joined(separator: "\n")
         tamamDugme.isHidden = false
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         // Okunacak kadar bekle, sonra kendiliğinden kapan (dokunulursa beklemeyi uzat)
-        let sure = min(6.0, 2.5 + Double(eklenen.count) * 0.25)
+        let sure = min(8.0, 4.0 + Double(eklenen.count) * 0.3)
         let is_ = DispatchWorkItem { [weak self] in self?.kapat() }
         kapanisIsi = is_
         DispatchQueue.main.asyncAfter(deadline: .now() + sure, execute: is_)
@@ -202,6 +204,7 @@ final class ShareViewController: UIViewController {
                 try await geriAlYaz()
                 await MainActor.run {
                     self.durum.text = "Geri alındı."
+                    self.not.text = nil
                     self.liste.text = nil
                     self.geriAlDugme.isHidden = true
                 }

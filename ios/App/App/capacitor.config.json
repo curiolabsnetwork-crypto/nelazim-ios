@@ -8,5 +8,19 @@
 		"contentInset": "never",
 		"scheme": "NeLazim"
 	},
-	"packageClassList": []
+	"plugins": {
+		"FirebaseMessaging": {
+			"presentationOptions": [
+				"badge",
+				"sound",
+				"alert"
+			]
+		}
+	},
+	"packageClassList": [
+		"InAppReviewPlugin",
+		"FirebaseMessagingPlugin",
+		"AppPlugin",
+		"DevicePlugin"
+	]
 }

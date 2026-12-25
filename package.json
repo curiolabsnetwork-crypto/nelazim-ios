@@ -1,11 +1,15 @@
 {
   "name": "nelazim",
   "version": "1.0.0",
-  "description": "Marketten Ne Laz?m? (Mendebur Studios)",
+  "description": "Marketten Ne Laz?m? (Mendebur Games)",
   "private": true,
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
+    "@capacitor/android": "8.6.2",
+    "@capacitor-community/in-app-review": "^8.0.0",
+    "@capacitor-firebase/messaging": "^8.7.0",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "8.6.2",
+    "@capacitor/device": "^8.0.3",
     "@capacitor/ios": "8.6.2"
   },
   "devDependencies": {
