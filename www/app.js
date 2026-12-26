@@ -583,7 +583,7 @@ $("ara").addEventListener("keydown", (e) => {
 });
 
 // --- WhatsApp daveti (uygulamanın içinden) ---
-const SURUM = "1.0.11";
+const SURUM = "1.0.13";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 // Push (18 Ara 2026, puan/push standardı 2.0): CRM kiti token'ı yazar; izin açılışta değil, ilk "işe yaradı" anından sonra yumuşak kartla.
