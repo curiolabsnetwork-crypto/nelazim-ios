@@ -12,7 +12,7 @@ if not soketler:
 sh(f"adb forward tcp:9333 localabstract:{soketler[-1]}")
 sayfalar = json.load(urllib.request.urlopen("http://127.0.0.1:9333/json"))
 sayfa = next(p for p in sayfalar if p.get("type") == "page")
-ws = websocket.create_connection(sayfa["webSocketDebuggerUrl"], timeout=20)
+ws = websocket.create_connection(sayfa["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)
 ifade = r"""(() => {
   const orj = window.encodeURIComponent; let metin = null;
   window.encodeURIComponent = (s) => { metin = s; return orj(s); };
