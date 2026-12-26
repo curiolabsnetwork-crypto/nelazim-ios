@@ -18,6 +18,6 @@
 - Ayrıntı: `C:\Dev\_ortak\zorunlu-moduller\gorevler\nelazim.md`, `C:\Dev\_ortak\olcum\README.md`.
 
 ## Ortak tercihlerden öğrenen öneriler (Dündar, 12 Ara 2026)
-- Firestore `ortak/urunler`: `listeSayisi` (ev sayısı) ve `say.<ürün>` (o ürünü en az bir kez ekleyen ev sayısı). Bir ev bir ürüne bir oy; yalnız katalog ürünleri; liste kimliği/serbest yazı gitmez. Liste belgesinde `ortak: true` = bu ev sayıldı.
+- Firestore `ortak/urunler`: `listeSayisi` (ev sayısı) ve `say.<ürün>` (o ürünü en az bir kez ekleyen ev sayısı). Bir ev bir ürüne bir oy; yalnız katalog ürünleri; liste kimliği/serbest yazı gitmez. Liste belgesinde `ortak: 2` = bu ev sayıldı (`true` = 26 Ara 2026 öncesi, uygulamada sayaca yazılmadan işaretlenmiş olabilir; bir kez yeniden sayılır).
 - Eşikler uzak ayarda: ortakEsik (30 ev), ortakMinOran (0,1), ortakMinEv (5). Eşik altı: urunler.js BASLANGIC sırası.
-- localhost'ta sayıma yazılmaz (`?ortakyaz=1` hariç). Kurallar: listeSayisi en çok +1, yalnız iki alan.
+- Tarayıcıda localhost'ta sayıma yazılmaz; uygulama içi (Capacitor) sayfa da localhost olduğundan önce `YERLI` kontrol edilir (`?ortakyaz=1` hariç). Kurallar: listeSayisi en çok +1, yalnız iki alan.
