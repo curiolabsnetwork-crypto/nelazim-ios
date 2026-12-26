@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, getDoc, setDoc, updateDoc, onSnapshot, FieldPath, deleteField, increment, serverTimestamp
+  doc, getDoc, setDoc, updateDoc, onSnapshot, FieldPath, deleteField, increment, serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const app = initializeApp({
@@ -20,6 +20,9 @@ try {
 }
 
 const $ = (id) => document.getElementById(id);
+// Uygulama içinde sayfa adresi de "localhost"tur (Android https://localhost, iOS NeLazim://localhost): adres kontrollerinde önce buna bak.
+const YERLI = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const SITE = "https://market-listesi-md.web.app/";
 const tr = (s) => s.toLocaleLowerCase("tr").trim();
 const sade = (s) => tr(s).replace(/[çğıöşüâîû]/g, (c) => ({ "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u" })[c]);
 const rastgele = (n) => {
@@ -85,12 +88,14 @@ KATEGORILER.forEach((k, i) => k.urunler.forEach((u, j) => { if (!katBul[tr(u)]) 
 const DIGER = { i: 99, j: 0, renk: "#c9bfb2" };
 const tumUrunler = [...new Set(KATEGORILER.flatMap((k) => k.urunler))];
 
+// 26 Ara 2026'ya kadar uygulamadaki evler sayaca yazılmadan `ortak: true` işaretlendi; 2 = gerçekten sayıldı (true olanlar bir kez yeniden sayılır).
+const ORTAK_SAYILDI = 2;
 let veri = { items: {}, sayac: {}, son: {}, kayitli: {} };
 let ilkYukleme = true;
 
 onSnapshot(ref, (s) => {
   const d = s.data() || {};
-  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {}, ortak: !!d.ortak, kayitli: d.kayitli || {} };
+  veri = { items: d.items || {}, sayac: d.sayac || {}, son: d.son || {}, ortak: d.ortak === ORTAK_SAYILDI, kayitli: d.kayitli || {} };
   if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) ortakIlkSayim();
   ilkYukleme = false;
   $("durum").textContent = s.metadata.fromCache ? "Çevrimdışı: değişiklikler bağlanınca gönderilecek" : "";
@@ -352,7 +357,7 @@ function ekle(ad) {
 // Eşikler uzak ayardan (panel → Ne Lazım?) App Store onayı beklemeden değişir.
 const ortakRef = doc(db, "ortak", "urunler");
 const katalogAnahtar = new Set(tumUrunler.map((u) => tr(u)));
-const yerelGelistirme = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]ortakyaz=1/.test(location.search);
+const yerelGelistirme = !YERLI && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]ortakyaz=1/.test(location.search);
 let ortak = (() => { try { return JSON.parse(localStorage.getItem("ortakVeri") || "null"); } catch (e) { return null; } })();
 function uzak(ad, vars) { try { return window.UzakAyar ? UzakAyar.al(ad, vars) : vars; } catch (e) { return vars; } }
 function ortakAktif() { return !!(ortak && ortak.listeSayisi >= uzak("ortakEsik", 30)); }
@@ -376,21 +381,30 @@ function ortakYaz(anahtarlar, yeniEv) {
   if (yeniEv) v.listeSayisi = increment(1);
   setDoc(ortakRef, v, { merge: true }).catch(() => {});
 }
-// Bu ev henüz sayılmadıysa geçmişindeki ürünlerle birlikte bir kez sayılır
+// Bu ev henüz sayılmadıysa geçmişindeki ürünlerle birlikte bir kez sayılır.
+// Bayrak işlemle konur: aynı evden iki telefon birlikte açıksa yalnız biri sayar. Çevrimdışıysa sonraki bağlantıda denenir.
+let evSayiliyor = false;
+async function eviSay(anahtarlar) {
+  if (evSayiliyor || yerelGelistirme) return;
+  evSayiliyor = true;
+  try {
+    const ilk = await runTransaction(db, async (t) => {
+      const s = await t.get(ref);
+      if (!s.exists() || s.data().ortak === ORTAK_SAYILDI) return false;
+      t.update(ref, "ortak", ORTAK_SAYILDI);
+      return true;
+    });
+    veri.ortak = true;
+    if (ilk) ortakYaz([...new Set([...Object.keys(veri.sayac), ...anahtarlar])], true);
+  } catch (e) { /* çevrimdışı */ }
+  evSayiliyor = false;
+}
 function ortakIlkSayim() {
-  if (veri.ortak || !Object.keys(veri.sayac).length) return;
-  veri.ortak = true;
-  ortakYaz(Object.keys(veri.sayac), true);
-  updateDoc(ref, "ortak", true).catch(() => {});
+  if (!veri.ortak && Object.keys(veri.sayac).length) eviSay([]);
 }
 // Eklenen ürün bu evde daha önce hiç eklenmemişse bir oy
 function ortakSay(anahtarlar) {
-  if (!veri.ortak) {
-    veri.ortak = true;
-    ortakYaz([...new Set([...Object.keys(veri.sayac), ...anahtarlar])], true);
-    updateDoc(ref, "ortak", true).catch(() => {});
-    return;
-  }
+  if (!veri.ortak) { eviSay(anahtarlar); return; }
   ortakYaz(anahtarlar.filter((k) => !(veri.sayac[k] > 0)), false);
 }
 // Ortak sayım günde bir okunur, cihazda saklanır
@@ -573,7 +587,6 @@ const SURUM = "1.0.11";
 const LISTE_VARSAYILAN = "🛒 Marketten lazım olanlar ({adet}):\n{liste}\n\nListeyi aç, aldıklarını işaretle:\n{link}";
 const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen markette görürsün, aldıklarını işaretle:\n{link}";
 // Push (18 Ara 2026, puan/push standardı 2.0): CRM kiti token'ı yazar; izin açılışta değil, ilk "işe yaradı" anından sonra yumuşak kartla.
-const YERLI = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 try { if (YERLI && window.MendeburCRM) MendeburCRM.baslat({ oyun: "nelazim", surum: SURUM }); } catch (e) {}
 try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM,
   pushIzinIste: () => (window.MendeburCRM ? MendeburCRM.izinIste() : "yok"),
@@ -608,6 +621,17 @@ function puanAni() {
 }
 // Ayarlar (standart satırlar; ses yok). Belgeler uygulamanın içinden okunur, her zaman "‹ Geri" ile dönülür.
 $("ayarSurum").textContent = `Sürüm ${SURUM} · Mendebur Studios`;
+// Sürüm yazısına art arda 7 dokunuş: bu telefonu ölçüm panosundan çıkarır / geri alır (kendi telefonlarımız kullanıcı sayılmasın).
+let surumDokunus = 0, surumZaman;
+$("ayarSurum").addEventListener("click", () => {
+  clearTimeout(surumZaman); surumZaman = setTimeout(() => { surumDokunus = 0; }, 2000);
+  if (++surumDokunus < 7) return;
+  surumDokunus = 0;
+  const acik = localStorage.getItem("crm_test") !== "1";
+  olc((o) => o.testCihazi(acik));
+  $("ayarPanel").hidden = true;
+  bildir(acik ? "Bu telefon artık panoda sayılmıyor" : "Bu telefon yeniden panoda sayılıyor");
+});
 $("ayarBtn").addEventListener("click", () => { $("listelerSatir").hidden = listelerim().length < 2; $("ayarPanel").hidden = false; olc((o) => o.olay("ekran", { ad: "ayarlar" })); });
 $("ayarKapat").addEventListener("click", () => { $("ayarPanel").hidden = true; });
 $("ayarPanel").addEventListener("click", (e) => {
@@ -657,7 +681,7 @@ olc((o) => {
   if (yeniKatildi) o.olay("liste_katildi", {});
 });
 $("davetBtn").addEventListener("click", () => {
-  const link = `${location.protocol.startsWith("http") ? location.origin + location.pathname : "https://market-listesi-md.web.app/"}?l=${listeId}`;
+  const link = `${YERLI ? SITE : location.origin + location.pathname}?l=${listeId}`;
   // Metin panelden (mendeburstudios.com/control → Ne Lazım? → paylasMetni) App Store onayı beklemeden değişir; {link} yer tutucu
   let sablon = window.UzakAyar ? UzakAyar.al("paylasMetni", PAYLAS_VARSAYILAN) : PAYLAS_VARSAYILAN;
   if (typeof sablon !== "string" || !sablon.trim()) sablon = PAYLAS_VARSAYILAN;
