@@ -1,6 +1,6 @@
-/* Mendebur uzak ayar istemcisi 2.1 (web + Capacitor) - tum oyunlarda AYNI dosya, degistirmeden kopyala.
+/* Mendebur uzak ayar istemcisi 2.2 (web + Capacitor) - tum oyunlarda AYNI dosya, degistirmeden kopyala.
  * Kaynak: C:\Dev\_ortak\uzak-ayar\mendebur-uzak.js   Talimat: C:\Dev\_ortak\uzak-ayar\README.md
- * Panel: https://mendeburstudios.com/control/  (parametre, push izni ani, puan kurallari, popup ve push kampanyalari)
+ * Panel: https://mendeburgames.com/dashboard/  (parametre, push izni ani, puan kurallari, popup ve push kampanyalari)
  *
  * Store kurali: uzaktan yalniz VERI gelir (sayi, metin, acik/kapali). Kod indirilmez, calistirilmaz.
  *
@@ -51,6 +51,14 @@
  *     Sistem penceresi yalniz Evet'ten sonra ve bir kez acilir; izin "denied" ise kart hic gosterilmez.
  *     push.yumusakKart=false -> eski davranis (dogrudan sistem penceresi). Kendi karti olan oyun pushIzinIste vermez.
  *   - Push izni ya da ATT soruldugu oturumda puan istegi yapilmaz (Puanlama.kesinti()).
+ *
+ * UZAK AYAR 2.2 (26 Ara 2026) - "Oyunculara mesaj" (panel > Oyunculara mesaj, kampanyada duyuru:true):
+ *   - Duyuruyu kit KENDISI gosterir; oyunun an() cagirmasi gerekmez, minOyun ve gunluk/haftalik popup sinirlari aranmaz.
+ *     Siklik (varsayilan kisi basi 1), tarih, hedef ve "Popup kapali" anahtari aynen gecerli; iki duyuru arasi en az 1 saat; oyunu yeni kuran ilk 10 dk gormez.
+ *   - kur({..., uygunMu: function () { return menudeMi && pencereYok; }}) : "simdi pencere acilabilir mi?" Verilirse kit
+ *     sakin ani bekler (acilis, menuye donus, uygulamanin one gelmesi). Surum karti da artik bu ani bekler.
+ *     Verilmezse duyuru yalniz acilistan hemen sonra denenir, oyun ortasinda asla cikmaz. HER OYUN uygunMu VERSIN.
+ *   - Kendi izin/puan penceresini acan oyun once UzakAyar.acikMi() baksin (duyuru aciksa beklesin).
  */
 (function (w) {
   "use strict";
@@ -65,9 +73,9 @@
     surumAyar: {onerilen: "", zorunlu: "", bakim: false, bakimMetni: "", bakimMetniEn: ""},
     param: {}, kampanyalar: [], surum: 0, metinler: {tr: {}, en: {}}, deneyler: [], kurallar: [], etkinlikler: [], saatFark: 0
   };
-  var A = {oyun: null, surum: "", dil: null, olay: function () {}, gercekler: null, pushIzinIste: null, pushIzinDurum: null, pushKart: null, ekranAc: null, oyunAc: null, metinler: null};
+  var A = {oyun: null, surum: "", dil: null, olay: function () {}, gercekler: null, pushIzinIste: null, pushIzinDurum: null, pushKart: null, ekranAc: null, oyunAc: null, metinler: null, uygunMu: null};
   var deneyOlayi = false, surumKartiGosterildi = false;
-  var C = null, kaynak = "varsayilan", oturumPopup = 0, oturumOyun = 0, sayac = {}, mesgul = false;
+  var C = null, kaynak = "varsayilan", oturumPopup = 0, oturumOyun = 0, sayac = {}, mesgul = false, bekci = null;
 
   var yerli = function () { return !!(w.Capacitor && w.Capacitor.isNativePlatform && w.Capacitor.isNativePlatform()); };
   var plat = function () { return yerli() ? w.Capacitor.getPlatform() : "web"; };
@@ -94,6 +102,7 @@
     ["kapali", "push", "puan", "popup", "reklam", "param", "surumAyar"].forEach(function (b) { if (ham[b]) for (var k in ham[b]) c[b][k] = ham[b][k]; });
     c.kampanyalar = Array.isArray(ham.kampanyalar) ? ham.kampanyalar : [];
     c.surum = ham.surum || 0;
+    c.magaza = typeof ham.magaza === "string" ? ham.magaza : "";   // bu oyunun magaza adresi (2.2)
     if (ham.metinler) ["tr", "en"].forEach(function (d) { c.metinler[d] = ham.metinler[d] || {}; });
     ["deneyler", "kurallar", "etkinlikler"].forEach(function (b) { c[b] = Array.isArray(ham[b]) ? ham[b] : []; });
     /* sunucu saati: onbellekteki fark korunur (ham.simdiMs cekildigi anin sunucu saati) */
@@ -184,12 +193,15 @@
     });
   }
   function bakimMi() { return !!(C && C.surumAyar && C.surumAyar.bakim); }
+  function surumKartiGerek() {
+    if (!C || surumKartiGosterildi || plat() === "web" || !A.surum) return "";
+    var s = C.surumAyar || {};
+    if (s.zorunlu && surumKarsilastir(A.surum, s.zorunlu) < 0) return "zorunlu";
+    return s.onerilen && surumKarsilastir(A.surum, s.onerilen) < 0 && jOku(anahtar("surumKarti"), "") !== bugun() ? "onerilen" : "";
+  }
   function surumKarti() {
-    if (!C || surumKartiGosterildi || plat() === "web" || !A.surum) return false;
-    var s = C.surumAyar || {}, zorunlu = s.zorunlu && surumKarsilastir(A.surum, s.zorunlu) < 0;
-    var oneri = !zorunlu && s.onerilen && surumKarsilastir(A.surum, s.onerilen) < 0 && jOku(anahtar("surumKarti"), "") !== bugun();
-    if (!zorunlu && !oneri) return false;
-    if (!document.body) return false;
+    var tur = surumKartiGerek(), zorunlu = tur === "zorunlu", oneri = tur === "onerilen";
+    if (!tur || !document.body) return false;
     surumKartiGosterildi = true;
     if (oneri) jYaz(anahtar("surumKarti"), bugun());
     var k = {kimlik: zorunlu ? "_surum_zorunlu" : "_surum_onerilen", eylem: "oyun:" + A.oyun, icerik: {
@@ -266,10 +278,13 @@
   }
 
   /* --- popup secimi --- */
+  var DUYURU = "_duyuru";
   function popupSec(tetik, zorlaKimlik) {
     if (!C || C.kapali.popup) return null;
     var g = gercekler(), p = bolumEtkin("popup"), simdi = Date.now();
-    if (!zorlaKimlik) {
+    if (tetik === DUYURU) {
+      if (!g.test && (simdi - sayac.ilk < 6e5 || (sayac.duyuruSon && simdi - sayac.duyuruSon < 36e5))) return null;   // yeni kuran ilk 10 dk gormez
+    } else if (!zorlaKimlik) {
       if (oturumPopup >= p.oturumBasina) return null;
       if (sayac.toplamOyun < p.minOyun) return null;
       var gunluk = sayac.popupGun.filter(function (t) { return bugun(t) === bugun(); }).length;
@@ -278,7 +293,7 @@
     }
     var adaylar = C.kampanyalar.filter(function (k) {
       if (zorlaKimlik) return k.kimlik === zorlaKimlik;
-      if (k.kapali || k.tetik !== tetik) return false;
+      if (k.kapali || (tetik === DUYURU ? !(k.duyuru && icerikAl(k, null)) : k.tetik !== tetik)) return false;
       var h = k.hedef || {};
       if (h.dil && h.dil.indexOf(g.dil) < 0) return false;
       if (h.test && !g.test) return false;
@@ -293,6 +308,31 @@
     return adaylar[0] || null;
   }
 
+  /* --- duyuru + surum karti: sakin ani bekleyip kendisi gosterir (2.2) --- */
+  function sakinMi() {
+    if (mesgul || !C || !document.body || document.hidden) return false;
+    if (!A.uygunMu) return true;
+    try { return A.uygunMu() === true; } catch (e) { return false; }
+  }
+  /* true: is bitti (gosterildi ya da gosterilecek sey yok) */
+  function bekleyeniGoster(duyuruSerbest) {
+    var d = duyuruSerbest ? popupSec(DUYURU) : null;
+    if (!d && !surumKartiGerek()) return true;
+    if (!sakinMi()) return false;
+    if (surumKarti()) return !d;
+    if (d) kartGoster(d, false);
+    return true;
+  }
+  function bekle(ilk, acilis) {
+    if (!w.document) return;
+    clearTimeout(bekci);
+    bekci = setTimeout(function bak() {
+      /* uygunMu yoksa duyuru yalniz acilista: sonraki turlar oyun ortasina denk gelebilir */
+      var bitti = true; try { bitti = bekleyeniGoster(!!A.uygunMu || acilis); } catch (e) {}
+      if (!bitti && (A.uygunMu || mesgul)) { acilis = false; bekci = setTimeout(bak, 2000); }
+    }, ilk);
+  }
+
   function icerikAl(k, v) {
     var d = dilAl(), ic = {}, kaynaklar = [k.icerik && k.icerik.tr, k.icerik && k.icerik[d], v && v.icerik && v.icerik.tr, v && v.icerik && v.icerik[d]];
     kaynaklar.forEach(function (x) { if (x) for (var a in x) ic[a] = x[a]; });
@@ -302,6 +342,7 @@
 
   /* oyun:<kod> icin varsayilan: MRM katalogundaki magaza linki (utm kaynagi bu oyun, kreatif "popup") */
   function magazaAc(kod) {
+    if (kod === A.oyun && C && C.magaza) { try { w.open(C.magaza, "_blank", "noopener"); } catch (e) {} return; }
     fetch("https://mindsharp.co/capraz/katalog.json").then(function (r) { return r.json(); }).then(function (k) {
       var o = (k.oyunlar || []).filter(function (x) { return x.id === kod; })[0], m = (o && o.magaza) || {};
       var u = m[plat()] || m.web || m.ios || "";
@@ -341,6 +382,7 @@
     if (!zorla) {
       var gs = sayac.gosterim[k.kimlik] || {n: 0, son: 0}; gs.n++; gs.son = Date.now(); sayac.gosterim[k.kimlik] = gs;
       sayac.popupGun.push(Date.now()); sayac.popupGun = sayac.popupGun.slice(-20); oturumPopup++;
+      if (k.duyuru) sayac.duyuruSon = Date.now();
       jYaz(anahtar("sayac"), sayac);
     }
     A.olay("popup_gor", {k: k.kimlik, v: vAd});
@@ -433,14 +475,17 @@
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState !== "visible") return;
           var o = jOku(anahtar("onbellek"), null);
-          if (!o || Date.now() - o.t > ONBELLEK_MS) cek(true).then(function (v) { if (v) { uygula(v, kaynak); surumKarti(); } });
+          if (!o || Date.now() - o.t > ONBELLEK_MS) cek(true).then(function (v) { if (v) uygula(v, kaynak); bekle(1200, false); });
+          else if (A.uygunMu) bekle(1200, false);
         });
       }
       return cek(false).then(function (v) {
         if (v) uygula(v, kaynak);
         A.olay("uzak_yuklendi", {surum: C.surum, kaynak: kaynak});
         if (!deneyOlayi) { var d = deneyOzeti(); C.deneyler.forEach(function (x) { if (!x.sabit) deneyGrubu(x); }); d = deneyOzeti(); if (d) { deneyOlayi = true; A.olay("deney", {d: d}); } }
-        setTimeout(surumKarti, 1200);
+        bekle(1200, true);
+        /* acilis yogunken istek zaman asimina ugrayabilir (or. 3B oyun): duyuru kacmasin diye bir kez daha dene */
+        if (kaynak !== "ag" && kaynak !== "onbellek") setTimeout(function () { U.yenile().then(function () { if (A.uygunMu) bekle(500, false); }); }, 12000);
         return U;
       });
     },
@@ -488,6 +533,8 @@
         .then(function (r) { return r.ok; }).catch(function () { return false; });
     },
     rizaVar: function () { return jOku(anahtar("riza"), false) === true; },
+    /* kitin bir penceresi acik mi / acilmak uzere mi (2.2) */
+    acikMi: function () { return mesgul; },
     /* test paneli */
     test: function () {
       return {kaynak: kaynak, surum: C && C.surum, kapali: C && C.kapali, toplamOyun: sayac.toplamOyun, gunSayisi: sayac.gunler.length,

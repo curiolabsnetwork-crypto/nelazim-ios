@@ -575,7 +575,13 @@ const PAYLAS_VARSAYILAN = "🛒 Market listemize katıl! Ben ekledikçe sen mark
 // Push (18 Ara 2026, puan/push standardı 2.0): CRM kiti token'ı yazar; izin açılışta değil, ilk "işe yaradı" anından sonra yumuşak kartla.
 const YERLI = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 try { if (YERLI && window.MendeburCRM) MendeburCRM.baslat({ oyun: "nelazim", surum: SURUM }); } catch (e) {}
-try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM,
+// Uzaktan kullanıcı mesajı (panel > Oyunculara mesaj, kit 2.2): yalnız liste ekranında, hiçbir panel ya da rehber açık değilken.
+function mesajUygunMu() {
+  if (["panel", "aktar", "perde"].some((k) => $(k).classList.contains("acik"))) return false;
+  if (["rehber", "ayarPanel", "belgeEkran", "hazirPanel"].some((k) => !$(k).hidden)) return false;
+  return !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "");
+}
+try { if (window.UzakAyar) UzakAyar.kur({ oyun: "nelazim", surum: SURUM, uygunMu: mesajUygunMu,
   pushIzinIste: () => (window.MendeburCRM ? MendeburCRM.izinIste() : "yok"),
   pushIzinDurum: () => (window.MendeburCRM ? MendeburCRM.izinDurum() : "yok"),
   pushKart: {
