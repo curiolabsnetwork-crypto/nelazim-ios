@@ -40,6 +40,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: nelazim-release, path: cikti }
+      - uses: actions/checkout@v4
+        with: { path: kod, sparse-checkout: .github }
+      - run: pip install websocket-client
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -59,6 +62,7 @@ jobs:
             adb shell input keyevent 4 ; sleep 3 ; adb exec-out screencap -p > ekran/2-geri.png
             adb shell am start -n com.mendeburstudios.nelazim/.MainActivity ; sleep 6 ; adb exec-out screencap -p > ekran/3-tekrar.png
             adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Sut Ekmek Domates Yumurta' -n com.mendeburstudios.nelazim/.MainActivity" ; sleep 8 ; adb exec-out screencap -p > ekran/4-paylas-yazi.png
+            adb shell am start -n com.mendeburstudios.nelazim/.MainActivity ; sleep 5 ; python3 kod/.github/davet-kontrol.py ekran/davet.txt || echo "DAVET BETIGI HATA" > ekran/davet.txt
             adb logcat -d | grep -iE "nelazim|Capacitor|chromium|AndroidRuntime|Firebase|FCM|FirebaseMessaging" | tail -300 > ekran/logcat.txt || true
             adb logcat -d | grep -A40 "FATAL EXCEPTION" > ekran/cokme.txt || true
             adb shell pidof com.mendeburstudios.nelazim > ekran/pid.txt || echo "UYGULAMA CALISMIYOR" > ekran/pid.txt
