@@ -1,4 +1,4 @@
-/* Mendebur ortak mağaza puanlama isteği 2.0 (web + Capacitor) — tüm oyunlarda AYNI dosya, değiştirmeden kopyala.
+/* Mendebur ortak mağaza puanlama isteği 2.1 (web + Capacitor) — tüm oyunlarda AYNI dosya, değiştirmeden kopyala.
  * Kaynak: C:\Dev\_ortak\puanlama\puanlama.js · Kural: C:\Dev\_ortak\STANDART.md "Puan ve push izni standardı 2.0" (18 Ara 2026).
  *
  *   Puanlama.kur({ oyun: "duzenek", olay: function (ad, p) { MendeburOlcum.olay(ad, p); },
@@ -31,6 +31,24 @@
             androidIlkAraGun: 30, androidAraGun: 60, androidYillik: 6, reklamSonrasiSn: 60 };
   var SINIR = { minGun: [1, 30], minAn: [1, 30], minSureSn: [0, 3600], ilkAraGun: [7, 120], sonrakiAraGun: [30, 365], yillikSinir: [0, 3],
                 androidIlkAraGun: [30, 180], androidAraGun: [30, 365], androidYillik: [0, 12], reklamSonrasiSn: [60, 900] };
+  /* 2.1 (1 Oca 2027): olcum. puan_kontrol = olumlu anda kosul sonucu (oturumda her sonuc bir kez),
+   * puanlama_gosterildi / _gosterilmedi = istekten sonra 3 sn icinde uygulama odagi kaybetti mi (sistem penceresi acildi mi;
+   * MindSharp V826 yontemi: iOS'ta %90 guvenilir, Android'de Play kotasi pencereyi cogu zaman gostermez). Apple/Google puani bildirmez. */
+  var kontrolGorulen = {};
+  function kontrolYaz(sonuc, d) {
+    if (kontrolGorulen[sonuc]) return; kontrolGorulen[sonuc] = 1;
+    try { A.olay("puan_kontrol", { sonuc: sonuc, an: d.an, gun: d.gunler.length, sn: d.sure || 0 }); } catch (e) {}
+  }
+  function gorundu() {
+    var t0 = Date.now(), oldu = false;
+    var f = function () { if (oldu || Date.now() - t0 > 3000) return; oldu = true; try { A.olay("puanlama_gosterildi", { plat: plat() }); } catch (e) {} };
+    var vis = function () { if (document.hidden) f(); };
+    try { document.addEventListener("visibilitychange", vis); w.addEventListener("blur", f); } catch (e) {}
+    setTimeout(function () {
+      try { document.removeEventListener("visibilitychange", vis); w.removeEventListener("blur", f); } catch (e) {}
+      if (!oldu) try { A.olay("puanlama_gosterilmedi", { plat: plat() }); } catch (e) {}
+    }, 3100);
+  }
   var oturumIstek = false, oturumKesinti = false, aktifBas = 0;
   function bugun() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function oku() { try { return JSON.parse(localStorage.getItem(anahtar + "_" + A.oyun)) || null; } catch (e) { return null; } }
@@ -114,14 +132,15 @@
     olumluAn: function () {
       sureTopla();
       var d = durum(), simdi = Date.now(); d.an += 1;
-      var engel = uygunMu(d, simdi);
-      if (engel || !yerli()) { yaz(d); return false; }
+      var engel = uygunMu(d, simdi) || (yerli() ? "" : "web");
+      kontrolYaz(engel || "istendi", d);
+      if (engel) { yaz(d); return false; }
       var C = w.Capacitor, eklenti = C && ((C.Plugins && C.Plugins.InAppReview) || (C.registerPlugin && C.registerPlugin("InAppReview")));
       if (!eklenti || !eklenti.requestReview) { yaz(d); A.olay("puanlama_eklenti_yok", {}); return false; }
       if (!test()) d.istekler.push(simdi);
       d.istekler = d.istekler.slice(-12);
       yaz(d); oturumIstek = true;
-      try { var r = eklenti.requestReview(); if (r && r.catch) r.catch(function () {}); A.olay("puanlama_istendi", { an: d.an, n: d.istekler.length, gun: d.gunler.length }); } catch (e) {}
+      try { var r = eklenti.requestReview(); if (r && r.catch) r.catch(function () {}); A.olay("puanlama_istendi", { an: d.an, n: d.istekler.length, gun: d.gunler.length }); gorundu(); } catch (e) {}
       return true;
     },
     magazaAc: function () {
